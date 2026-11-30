@@ -11,8 +11,17 @@ export const HAIRSTYLES = [
   { id: 'long', label: '긴머리' },
 ] as const;
 
+export const HAIR_COLORS = [
+  { id: 'black', label: '검은색', hex: '#2b252a', sheen: '#71626c' },
+  { id: 'dark-brown', label: '흑갈색', hex: '#6e4942', sheen: '#bd8a7c' },
+  { id: 'light-brown', label: '밝은갈색', hex: '#aa7756', sheen: '#e0b18e' },
+  { id: 'bleached', label: '탈색', hex: '#eee0b8', sheen: '#fff4d9' },
+  { id: 'red', label: '레드', hex: '#963f35', sheen: '#cd897b' },
+  { id: 'orange', label: '오렌지', hex: '#d57640', sheen: '#f9ba83' },
+] as const;
+
 export const SHIRT_COLORS = [
-  { id: 'cream', label: '크림', hex: '#f3d5c2' },
+  { id: 'white', label: '화이트', hex: '#ffffff' },
   { id: 'butter', label: '버터 옐로우', hex: '#efd182' },
   { id: 'rose', label: '장밋빛', hex: '#d28796' },
   { id: 'sky', label: '하늘색', hex: '#80b0d6' },
@@ -23,16 +32,19 @@ export const SHIRT_COLORS = [
 ] as const;
 
 export type Hairstyle = (typeof HAIRSTYLES)[number]['id'];
+export type HairColor = (typeof HAIR_COLORS)[number]['id'];
 export type ShirtColor = (typeof SHIRT_COLORS)[number]['id'];
 export type AvatarChoice = {
   hair: Hairstyle;
+  hairColor: HairColor;
   shirtColor: ShirtColor;
   santaHat: boolean;
 };
 
 export const DEFAULT_AVATAR: AvatarChoice = {
   hair: 'classic',
-  shirtColor: 'cream',
+  hairColor: 'dark-brown',
+  shirtColor: 'white',
   santaHat: false,
 };
 
@@ -46,6 +58,7 @@ export function loadAvatar(): AvatarChoice | null {
 
     return {
       hair: hair.id,
+      hairColor: HAIR_COLORS.find(({ id }) => id === saved.hairColor)?.id ?? DEFAULT_AVATAR.hairColor,
       shirtColor: SHIRT_COLORS.find(({ id }) => id === saved.shirtColor)?.id ?? DEFAULT_AVATAR.shirtColor,
       santaHat: saved.santaHat === true,
     };

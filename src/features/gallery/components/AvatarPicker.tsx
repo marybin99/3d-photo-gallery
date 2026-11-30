@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
-import { DEFAULT_AVATAR, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
+import { DEFAULT_AVATAR, HAIR_COLORS, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
 import Character from './Character';
 import './avatarPicker.css';
 
@@ -18,6 +18,35 @@ function PreviewCamera({ santaHat }: { santaHat: boolean }) {
   }, [camera, invalidate, santaHat]);
 
   return null;
+}
+
+function ColorOptions<Id extends string>({ name, legend, colors, selected, onSelect }: {
+  name: string;
+  legend: string;
+  colors: readonly { id: Id; label: string; hex: string }[];
+  selected: Id;
+  onSelect: (id: Id) => void;
+}) {
+  return (
+    <fieldset>
+      <legend>{legend}</legend>
+      <div className="avatar-choices avatar-color-swatches" style={{ gridTemplateColumns: `repeat(${colors.length}, minmax(0, 1fr))` }}>
+        {colors.map(({ id, label, hex }) => (
+          <label key={id} title={label}>
+            <input
+              type="radio"
+              name={name}
+              value={id}
+              aria-label={label}
+              checked={selected === id}
+              onChange={() => onSelect(id)}
+            />
+            <span aria-hidden="true"><i style={{ backgroundColor: hex }} /></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 export default function AvatarPicker({
@@ -148,23 +177,22 @@ export default function AvatarPicker({
               ))}
             </div>
           </fieldset>
-          <fieldset>
-            <legend>상의 색상</legend>
-            <div className="avatar-choices avatar-shirt-colors">
-              {SHIRT_COLORS.map(({ id, label, hex }) => (
-                <label key={id} title={label}>
-                  <input
-                    type="radio"
-                    name="avatar-shirt-color"
-                    aria-label={label}
-                    checked={choice.shirtColor === id}
-                    onChange={() => setChoice((current) => ({ ...current, shirtColor: id }))}
-                  />
-                  <span aria-hidden="true"><i style={{ backgroundColor: hex }} /></span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <div className="avatar-color-palettes">
+            <ColorOptions
+              name="avatar-hair-color"
+              legend="머리 색상"
+              colors={HAIR_COLORS}
+              selected={choice.hairColor}
+              onSelect={(hairColor) => setChoice((current) => ({ ...current, hairColor }))}
+            />
+            <ColorOptions
+              name="avatar-shirt-color"
+              legend="상의 색상"
+              colors={SHIRT_COLORS}
+              selected={choice.shirtColor}
+              onSelect={(shirtColor) => setChoice((current) => ({ ...current, shirtColor }))}
+            />
+          </div>
           <div className="avatar-picker-actions">
             {initial && <button type="button" onClick={onCancel}>취소</button>}
             <button type="submit">{initial ? '캐릭터 적용' : '전시장 입장'}</button>

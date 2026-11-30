@@ -5,8 +5,8 @@ import {
   Vector3,
 } from 'three';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
-import type { Hairstyle } from '../avatar';
-import { plush } from './avatarMaterials';
+import { DEFAULT_AVATAR, type HairColor, type Hairstyle } from '../avatar';
+import { hairMaterials } from './avatarMaterials';
 import { fitHairUnderSantaHat } from './SantaHat';
 
 type Point = [number, number, number];
@@ -451,7 +451,7 @@ function geometryFor(style: Hairstyle) {
   if (cached) return cached;
 
   const profile = styles[style];
-  const surface = new MarchingCubes(resolution, plush.hair, false, false, 72_000);
+  const surface = new MarchingCubes(resolution, hairMaterials[DEFAULT_AVATAR.hairColor], false, false, 72_000);
   surface.isolation = 0;
   fillScalp(surface.field, profile);
   const strand = new Float32Array(surface.field.length).fill(-Infinity);
@@ -489,12 +489,12 @@ function geometryWithHat(style: Hairstyle) {
   return geometry;
 }
 
-export default function AvatarHair({ style, santaHat }: { style: Hairstyle; santaHat: boolean }) {
+export default function AvatarHair({ style, color, santaHat }: { style: Hairstyle; color: HairColor; santaHat: boolean }) {
   return (
     <group name={style} position={[0, hairOffsetY, 0]}>
       <mesh castShadow>
         <primitive object={santaHat ? geometryWithHat(style) : geometryFor(style)} attach="geometry" />
-        <primitive object={plush.hair} attach="material" />
+        <primitive object={hairMaterials[color]} attach="material" />
       </mesh>
       {style === 'braids' && [-1, 1].map((side) => (
         <mesh

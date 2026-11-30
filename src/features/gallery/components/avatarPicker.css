@@ -167,9 +167,9 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-.avatar-shirt-colors {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  max-width: 400px;
+.avatar-color-palettes {
+  display: grid;
+  gap: 12px;
 }
 
 .avatar-choices label {
@@ -211,9 +211,9 @@
   line-height: 1.25;
 }
 
-.avatar-shirt-colors span i {
-  width: 22px;
-  height: 22px;
+.avatar-color-swatches span i {
+  width: min(100%, 22px);
+  aspect-ratio: 1;
   border: 1px solid #29233d26;
   border-radius: 50%;
 }
@@ -269,6 +269,25 @@
 
   .avatar-options {
     gap: 14px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 640px) and (max-height: 720px) {
+  .avatar-picker-layout {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .avatar-stage {
+    min-height: clamp(140px, 26dvh, 190px);
+  }
+
+  .avatar-options {
+    gap: 10px;
+  }
+
+  .avatar-color-palettes {
+    gap: 8px;
   }
 }
 
@@ -330,9 +349,21 @@
     padding-inline: 2px;
   }
 
-  .avatar-shirt-colors span i {
-    width: clamp(18px, 6dvh, 22px);
-    height: clamp(18px, 6dvh, 22px);
+  .avatar-color-palettes {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+    gap: 10px;
+  }
+
+  .avatar-color-swatches {
+    gap: 3px;
+  }
+
+  .avatar-color-swatches span {
+    padding-inline: 2px;
+  }
+
+  .avatar-color-swatches span i {
+    width: min(100%, clamp(15px, 5.6dvh, 22px));
   }
 
   .avatar-picker-actions {
@@ -384,12 +415,13 @@
     column-gap: 8px;
   }
 
-  .avatar-options fieldset:first-child {
+  .avatar-options > fieldset {
     grid-column: 1 / -1;
   }
 
-  .avatar-options fieldset:last-of-type {
+  .avatar-color-palettes {
     align-self: end;
+    gap: 6px;
   }
 
   .avatar-picker-actions button {

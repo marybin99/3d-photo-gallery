@@ -178,7 +178,7 @@ export default function Character({
         </mesh>
         <group position={[0, .741, 0]} scale={[1, 1.12, 1]} ref={head} name="avatar-head">
           <PlushShape position={[0, .416, -.026]} size={[.473, .416, .375]} material={plush.skin} geometry={face} />
-          <AvatarHair style={avatar.hair} santaHat={avatar.santaHat} />
+          <AvatarHair style={avatar.hair} color={avatar.hairColor} santaHat={avatar.santaHat} />
           {avatar.santaHat && <SantaHat hair={avatar.hair} />}
           {[-1, 1].map((side) => (
             <group key={side}>

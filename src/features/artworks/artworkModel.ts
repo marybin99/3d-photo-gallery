@@ -7,8 +7,9 @@ import { validateGalleryColor } from '../../shared/lib/galleryColors.ts';
 
 export const slots = artworks;
 export const ARTWORK_BUCKET = 'gallery-artworks';
-export const ARTWORK_COLUMNS =
+export const LEGACY_ARTWORK_COLUMNS =
   'id,slot_id,title,description,image_path,youtube_url,frame_color,is_published,created_at,updated_at';
+export const ARTWORK_COLUMNS = `${LEGACY_ARTWORK_COLUMNS},fit_frame_to_image`;
 export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 export const MAX_IMAGE_EDGE = 1920;
 export const SIGNED_URL_SECONDS = 3600;
@@ -37,15 +38,20 @@ export function fillArtworkSlots(visible: Artwork[], availableSlots = slots): Ar
 export function validateDraft(draft: ArtworkDraft, availableSlots = slots) {
   if (!availableSlots.some((slot) => slot.id === draft.slot_id))
     throw new Error('전시 위치를 선택해 주세요.');
-  if (!draft.title.trim() || draft.title.trim().length > 120)
-    throw new Error('작품 제목은 1~120자로 입력해 주세요.');
+  const title = draft.title.trim();
+  if (title.length > 120)
+    throw new Error('작품 제목은 120자 이내로 입력해 주세요.');
   if (draft.description.length > 2000)
     throw new Error('작품 설명은 2,000자 이내로 입력해 주세요.');
+  const youtubeUrl = draft.youtube_url?.trim() ? normalizeYoutubeUrl(draft.youtube_url) : null;
   return {
     ...draft,
     ...(draft.frame_color === undefined ? {} : { frame_color: validateGalleryColor(draft.frame_color) }),
-    youtube_url: draft.youtube_url?.trim() ? normalizeYoutubeUrl(draft.youtube_url) : null,
-    title: draft.title.trim(),
+    ...(draft.fit_frame_to_image !== undefined
+      ? { fit_frame_to_image: !youtubeUrl && draft.fit_frame_to_image === true }
+      : {}),
+    youtube_url: youtubeUrl,
+    title,
     description: draft.description.trim(),
   };
 }
@@ -74,5 +80,6 @@ export function recordToArtwork(record: ArtworkRecord, image: string, availableS
     image: record.youtube_url ? youtubeThumbnail(youtubeVideoId(record.youtube_url)) : image,
     youtubeId: record.youtube_url ? youtubeVideoId(record.youtube_url) : undefined,
     frameColor: record.frame_color,
+    fitFrameToImage: Boolean(record.image_path) && !record.youtube_url && record.fit_frame_to_image === true,
   };
 }

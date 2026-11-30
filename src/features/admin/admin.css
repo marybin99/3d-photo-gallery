@@ -194,8 +194,14 @@
   @apply tw:border-[#8e7052] tw:bg-[#f0e6d7];
 }
 
-.admin-artwork img {
+.admin-artwork img,
+.admin-frame-thumb {
   @apply tw:h-15 tw:w-16.5 tw:shrink-0 tw:bg-[#e6dccf] tw:object-contain;
+}
+
+.admin-artwork .admin-frame-thumb {
+  border: 4px solid;
+  background: #fdfbf8;
 }
 
 .admin-artwork span {
@@ -225,6 +231,18 @@
 
 .admin-image-preview img {
   @apply tw:max-h-55 tw:max-w-full tw:border-[6px] tw:border-solid;
+}
+
+.admin-image-preview img[data-fixed-frame='true'],
+.admin-empty-frame {
+  width: min(100%, 280px);
+  aspect-ratio: 1.94 / 1.52;
+  object-fit: contain;
+  background: #fdfbf8;
+}
+
+.admin-empty-frame {
+  border: 6px solid;
 }
 
 .admin-image-preview span {

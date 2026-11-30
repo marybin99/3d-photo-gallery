@@ -1,6 +1,6 @@
 import { DEFAULT_PITCH } from './controls.ts'
 
-const FOLLOW_DISTANCE = Math.hypot(4.5, 1.8)
+export const FOLLOW_DISTANCE = Math.hypot(4.5, 1.8)
 export const CAMERA_LOOK_HEIGHT = 1.6
 export const GALLERY_FOV = 64
 

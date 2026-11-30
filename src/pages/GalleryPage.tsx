@@ -365,7 +365,7 @@ export default function GalleryPage() {
               onMouseDown={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label={selected.title}
+              aria-label={selected.title || '작품 상세'}
             >
               <button
                 className="close"
@@ -378,16 +378,16 @@ export default function GalleryPage() {
                 <YouTubePlayer
                   artworkId={selected.id}
                   videoId={selected.youtubeId}
-                  title={selected.title}
+                  title={selected.title || '제목 없는 영상'}
                   positions={videoPositions}
                 />
               ) : (
-                <img src={selected.image} alt={selected.title} />
+                <img src={selected.image} alt={selected.title || '제목 없는 작품'} />
               )}
               <span className="eyebrow">
                 ARTWORK {selected.id} / {roomName(selected.zone, rooms.names)}
               </span>
-              <h2>{selected.title}</h2>
+              {selected.title && <h2>{selected.title}</h2>}
               <p>{selected.description}</p>
             </section>
           </div>

@@ -30,10 +30,17 @@ const emptyDraft: ArtworkDraft = {
   slot_id: '',
   youtube_url: '',
   frame_color: DEFAULT_FRAME_COLOR,
+  fit_frame_to_image: false,
   title: '',
   description: '',
   is_published: false,
 };
+
+type MediaType = 'image' | 'youtube' | 'frame';
+
+function recordTitle(record: ArtworkRecord) {
+  return record.title || (record.image_path || record.youtube_url ? '제목 없음' : '빈 액자');
+}
 
 export default function ArtworkDashboard({
   client,
@@ -72,7 +79,7 @@ export default function ArtworkDashboard({
     [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<ArtworkRecord | null>(null),
     [draft, setDraft] = useState({ ...emptyDraft });
-  const [mediaType, setMediaType] = useState<'image' | 'youtube'>('image');
+  const [mediaType, setMediaType] = useState<MediaType>('image');
   const [file, setFile] = useState<File | null>(null),
     [preview, setPreview] = useState('');
   const [filter, setFilter] = useState('ALL'),
@@ -148,10 +155,11 @@ export default function ArtworkDashboard({
   };
   const edit = (record: ArtworkRecord) => {
     setEditing(record);
-    setMediaType(record.youtube_url ? 'youtube' : 'image');
+    setMediaType(record.youtube_url ? 'youtube' : record.image_path ? 'image' : 'frame');
     setDraft({
       youtube_url: record.youtube_url ?? '',
       frame_color: record.frame_color ?? DEFAULT_FRAME_COLOR,
+      fit_frame_to_image: record.fit_frame_to_image === true,
       slot_id: record.slot_id,
       title: record.title,
       description: record.description,
@@ -166,6 +174,8 @@ export default function ArtworkDashboard({
   async function save(event: FormEvent) {
     event.preventDefault();
     if (mutation.current || !ready) return;
+    const savesEmptyFrame = mediaType === 'frame' ||
+      (mediaType === 'image' && !file && !editing?.image_path);
     if (
       !canManage &&
       (draft.is_published !== (editing?.is_published ?? false) ||
@@ -192,6 +202,7 @@ export default function ArtworkDashboard({
         },
         editing,
         image,
+        { emptyFrame: savesEmptyFrame },
       );
       if (!mounted.current) return;
       const next = [
@@ -361,9 +372,13 @@ export default function ArtworkDashboard({
                 disabled={busy || loading}
                 onClick={() => edit(record)}
               >
-                <img src={recordImage(record)} alt="" loading="lazy" />
+                {record.image_path || record.youtube_url ? (
+                  <img src={recordImage(record)} alt="" loading="lazy" />
+                ) : (
+                  <span className="admin-frame-thumb" aria-hidden="true" style={{ borderColor: record.frame_color ?? DEFAULT_FRAME_COLOR }} />
+                )}
                 <span>
-                  <strong>{record.title}</strong>
+                  <strong>{recordTitle(record)}</strong>
                   <small>{slotLabel(record.slot_id, rooms.names, slots)}</small>
                   <em>
                     {record.youtube_url ? '영상 · ' : ''}
@@ -424,7 +439,7 @@ export default function ArtworkDashboard({
                 <select
                   value={mediaType}
                   onChange={(event) => {
-                    setMediaType(event.target.value as 'image' | 'youtube');
+                    setMediaType(event.target.value as MediaType);
                     setFile(null);
                     setDraft({ ...draft, youtube_url: '' });
                     if (fileInput.current) fileInput.current.value = '';
@@ -432,6 +447,7 @@ export default function ArtworkDashboard({
                 >
                   <option value="image">사진</option>
                   <option value="youtube">유튜브 영상</option>
+                  <option value="frame">빈 액자</option>
                 </select>
               </label>
               {mediaType === 'youtube' ? (
@@ -454,7 +470,7 @@ export default function ArtworkDashboard({
                     영상 업로드는 필요하지 않습니다.
                   </p>
                 </>
-              ) : (
+              ) : mediaType === 'image' ? (
                 <>
                   <label>
                     사진 {editing ? '교체 (선택)' : '파일'}
@@ -462,7 +478,7 @@ export default function ArtworkDashboard({
                       ref={fileInput}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
-                      required={!editing || !!editing.youtube_url}
+                    required={false}
                       onChange={(event) => {
                         const next = event.target.files?.[0] ?? null;
                         try {
@@ -478,11 +494,21 @@ export default function ArtworkDashboard({
                     />
                   </label>
                   <p className="admin-help">
-                    JPG·PNG·WebP, 최대 10MB. 긴 변 1,920px 이내로 조정해
-                    저장합니다.
+                    JPG·PNG·WebP, 최대 10MB. 사진을 고르지 않고 저장하면
+                    빈 액자로 등록됩니다. 긴 변 1,920px 이내로 조정해 저장합니다.
                   </p>
+                  <label className="admin-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={draft.fit_frame_to_image ?? false}
+                      onChange={(event) => setDraft({ ...draft, fit_frame_to_image: event.target.checked })}
+                    />
+                    사진 비율에 액자 맞추기
+                  </label>
                 </>
-              )}
+              ) : editing?.image_path || editing?.youtube_url ? (
+                <p className="admin-help">저장하면 기존 {editing.youtube_url ? '영상 연결' : '사진 파일'}을 제거하고 빈 액자를 표시합니다.</p>
+              ) : null}
               <label>
                 액자 색상
                 <input
@@ -494,10 +520,18 @@ export default function ArtworkDashboard({
                 />
               </label>
               <div className="admin-image-preview tw:grid tw:min-h-50 tw:place-items-center tw:rounded-[5px] tw:bg-[#eae2d7] tw:p-3">
-                {currentImage ? (
+                {mediaType === 'frame' ? (
+                  <div
+                    className="admin-empty-frame"
+                    role="img"
+                    aria-label="빈 액자 미리보기"
+                    style={{ borderColor: draft.frame_color ?? DEFAULT_FRAME_COLOR }}
+                  />
+                ) : currentImage ? (
                   <img
                     src={currentImage}
                     alt="선택한 작품 미리보기"
+                    data-fixed-frame={mediaType === 'image' && !draft.fit_frame_to_image ? true : undefined}
                     style={{
                       borderColor: draft.frame_color ?? DEFAULT_FRAME_COLOR,
                     }}
@@ -511,14 +545,13 @@ export default function ArtworkDashboard({
                 )}
               </div>
               <label>
-                작품 제목
+                작품 제목 (선택)
                 <input
                   value={draft.title}
                   onChange={(event) =>
                     setDraft({ ...draft, title: event.target.value })
                   }
                   maxLength={120}
-                  required
                 />
               </label>
               <label>
@@ -575,8 +608,7 @@ export default function ArtworkDashboard({
               onCancel={() => setConfirmDelete(false)}
               onConfirm={() => void remove()}
             >
-              ‘{editing.title}’ 작품
-              {editing.youtube_url ? '의 영상 연결' : '과 사진 파일'}을
+              ‘{recordTitle(editing)}’ {editing.youtube_url ? '작품과 영상 연결' : editing.image_path ? '작품과 사진 파일' : '액자 설정'}을
               삭제합니다. 삭제하면 복구할 수 없습니다.
             </DeleteConfirmDialog>
           )}

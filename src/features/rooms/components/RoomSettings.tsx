@@ -6,6 +6,7 @@ import {
 } from '../../../shared/lib/galleryColors';
 import type { RoomRecord } from '../types';
 import type { useRoomNames } from '../useRoomNames';
+import { ROOM_NAME_MAX_CHARACTERS } from '../roomModel';
 
 export default function RoomSettings({
   rooms,
@@ -149,8 +150,16 @@ export default function RoomSettings({
               새 전시실 이름
               <input
                 value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                maxLength={24}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  const characters = Array.from(value);
+                  setNewName(
+                    characters.length > ROOM_NAME_MAX_CHARACTERS
+                      ? characters.slice(0, ROOM_NAME_MAX_CHARACTERS).join('')
+                      : value,
+                  );
+                }}
+                maxLength={ROOM_NAME_MAX_CHARACTERS * 2}
                 required
                 disabled={createDisabled}
                 placeholder="예: 계절의 기억"
@@ -282,8 +291,16 @@ function RoomAppearanceForm({
         전시실 {record.id}
         <input
           value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={24}
+          onChange={(event) => {
+            const value = event.target.value;
+            const characters = Array.from(value);
+            setName(
+              characters.length > ROOM_NAME_MAX_CHARACTERS
+                ? characters.slice(0, ROOM_NAME_MAX_CHARACTERS).join('')
+                : value,
+            );
+          }}
+          maxLength={ROOM_NAME_MAX_CHARACTERS * 2}
           required
           disabled={disabled}
         />

@@ -19,7 +19,7 @@ grant execute on function public.is_gallery_admin() to authenticated;
 create table if not exists public.artworks (
   id uuid primary key default gen_random_uuid(),
   slot_id text not null unique check (slot_id ~ '^(0[1-9]|[12][0-9]|3[0-6])$'),
-  title text not null check (char_length(btrim(title)) between 1 and 120),
+  title text not null default '' check (char_length(btrim(title)) <= 120),
   description text not null default '' check (char_length(description) <= 2000),
   image_path text not null unique check (
     image_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg|png)$'

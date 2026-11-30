@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, Text } from '@react-three/drei';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Artwork } from '../../artworks/types';
 import ArtworkImage from '../../artworks/components/ArtworkImage';
+import { artworkFrameSize } from '../../artworks/frameSize';
 import YouTubePlayer from '../../youtube/components/YouTubePlayer';
 import ClosedRoomCurtain from './ClosedRoomCurtain';
 import LobbyChristmas from './LobbyChristmas';
@@ -27,6 +28,7 @@ import {
 import Character from './Character';
 import type { AvatarChoice } from '../avatar';
 import GalleryFox from './GalleryFox';
+import { FOX_BODY_SIZE } from '../foxPatrol';
 import { companionViewObstacles } from '../companionInteraction';
 import { HAMSTER_COLLISION_SIZE, HAMSTER_PATCH, HAMSTER_START } from '../hamsterRoam';
 import type { PetTarget } from './usePetInteraction';
@@ -40,6 +42,7 @@ import {
 } from '../controls';
 import {
   followCameraPosition,
+  FOLLOW_DISTANCE,
   CAMERA_LOOK_HEIGHT,
   GALLERY_FOV,
   lobbyFieldOfView,
@@ -121,8 +124,10 @@ const ImageFrame = memo(function ImageFrame({
   videoPositions: Map<string, number>;
 }) {
   const isVideo = !!art.youtubeId;
-  const frameHeight = isVideo ? 1.17875 : 1.52;
-  const labelY = isVideo ? -0.73 : -0.88;
+  const [photo, setPhoto] = useState<{ url: string; aspect: number }>();
+  const receiveAspect = useCallback((aspect: number) => setPhoto({ url: art.image, aspect }), [art.image]);
+  const fitPhoto = !isVideo && art.fitFrameToImage;
+  const frame = artworkFrameSize(isVideo, fitPhoto && photo?.url === art.image ? photo.aspect : undefined);
   return (
     <group
       position={art.position}
@@ -142,21 +147,22 @@ const ImageFrame = memo(function ImageFrame({
       onPointerOut={() => (document.body.style.cursor = 'auto')}
     >
       <mesh position={[0, 0, 0]} castShadow>
-        <boxGeometry args={[1.94, frameHeight, 0.11]} />
+        <boxGeometry args={[frame.width, frame.height, 0.11]} />
         <meshStandardMaterial
           color={art.frameColor ?? DEFAULT_FRAME_COLOR}
           roughness={0.65}
         />
       </mesh>
       <mesh position={[0, 0, 0.064]}>
-        <planeGeometry args={isVideo ? [1.82, 1.05875] : [1.74, 1.32]} />
+        <planeGeometry args={[frame.matWidth, frame.matHeight]} />
         <meshBasicMaterial color="#fdfbf8" />
       </mesh>
       {art.image && (
         <ArtworkImage
           url={art.image}
-          width={isVideo ? 1.74 : 1.62}
-          height={isVideo ? 0.97875 : 1.2}
+          width={frame.imageWidth}
+          height={frame.imageHeight}
+          onAspect={fitPhoto ? receiveAspect : undefined}
         />
       )}
       {art.youtubeId && !playing && (
@@ -179,25 +185,29 @@ const ImageFrame = memo(function ImageFrame({
             <YouTubePlayer
               artworkId={art.id}
               videoId={art.youtubeId}
-              title={art.title}
+              title={art.title || '제목 없는 영상'}
               positions={videoPositions}
               controls={false}
             />
           </div>
         </Html>
       )}
-      <mesh position={[0, labelY, 0.08]}>
-        <planeGeometry args={[1.35, 0.25]} />
-        <meshBasicMaterial color="#f8f5ed" />
-      </mesh>
-      <Text
-        fontSize={0.115}
-        anchorX="center"
-        color="#51483e"
-        position={[0, labelY, 0.09]}
-      >
-        {art.title}
-      </Text>
+      {art.title && (
+        <>
+          <mesh position={[0, frame.labelY, 0.08]}>
+            <planeGeometry args={[1.35, 0.25]} />
+            <meshBasicMaterial color="#f8f5ed" />
+          </mesh>
+          <Text
+            fontSize={0.115}
+            anchorX="center"
+            color="#51483e"
+            position={[0, frame.labelY, 0.09]}
+          >
+            {art.title}
+          </Text>
+        </>
+      )}
       {art.wall === 'front' && (
         <spotLight
           position={[0, 2, 1.8]}
@@ -247,6 +257,7 @@ function Player({
       ? events.connected
       : (gl.domElement.parentElement ?? gl.domElement);
   const pitch = useRef(DEFAULT_PITCH);
+  const zoom = useRef(1);
   const orbit = useRef({
     yaw: pose.current.yaw,
     pitch: DEFAULT_PITCH,
@@ -262,6 +273,19 @@ function Player({
       pitch.current = look.pitch;
     });
   }, [lookSurface, paused, pose]);
+  useEffect(() => {
+    const onWheel = (event: WheelEvent) => {
+      if (paused) return;
+      event.preventDefault();
+      zoom.current = THREE.MathUtils.clamp(
+        zoom.current * Math.exp(event.deltaY * 0.001),
+        0.45,
+        1.6,
+      );
+    };
+    lookSurface.addEventListener('wheel', onWheel, { passive: false });
+    return () => lookSurface.removeEventListener('wheel', onWheel);
+  }, [lookSurface, paused]);
   const broadcast = useRef(0);
   const lastPublishedPose = useRef({ ...pose.current });
   const keys = useKeyboard(!paused);
@@ -378,11 +402,12 @@ function Player({
           Math.max(0.15, lookAt.distanceTo(hit) - 0.15),
         );
     }
+    const zoomedDistance = Math.min(distance, FOLLOW_DISTANCE * zoom.current);
     view.distance = resetCamera
-      ? distance
+      ? zoomedDistance
       : Math.min(
           distance,
-          THREE.MathUtils.damp(view.distance, distance, 14, d),
+          THREE.MathUtils.damp(view.distance, zoomedDistance, 14, d),
         );
     camera.position.copy(lookAt).addScaledVector(ray.direction, view.distance);
     camera.lookAt(lookAt);
@@ -503,11 +528,6 @@ function Doorway({
   color?: string;
   signTextColor?: string;
 }) {
-  const outlineWidth = color === DEFAULT_ENTRANCE_COLOR ? 0 : 0.012;
-  const signOutlineColor = useMemo(() => {
-    const { r, g, b } = new THREE.Color(signTextColor);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? '#33291f' : '#fff6e7';
-  }, [signTextColor]);
   return (
     <group position={position} rotation={[0, rotation, 0]}>
       {closed && <ClosedRoomCurtain />}
@@ -517,16 +537,13 @@ function Doorway({
       <Text
         position={[0, 4.32, 0.24]}
         fontSize={0.28}
+        fontWeight={600}
         maxWidth={3.6}
         overflowWrap="break-word"
         lineHeight={1.1}
         textAlign="center"
         anchorY="middle"
         color={signTextColor}
-        outlineWidth={
-          signTextColor === DEFAULT_SIGN_TEXT_COLOR ? outlineWidth : 0.012
-        }
-        outlineColor={signOutlineColor}
       >
         {label}
       </Text>
@@ -535,8 +552,6 @@ function Doorway({
         rotation={[0, Math.PI, 0]}
         fontSize={0.22}
         color={DEFAULT_SIGN_TEXT_COLOR}
-        outlineWidth={outlineWidth}
-        outlineColor="#33291f"
       >
         {returnLabel}
       </Text>
@@ -580,7 +595,7 @@ export default function Gallery({
   videoPositions: Map<string, number>;
   layout: GalleryLayout;
 }) {
-  const foxBody = useRef<Barrier>({ x: 0, z: 0, width: 0.76, depth: 0.76 });
+  const foxBody = useRef<Barrier>({ x: 0, z: 0, width: FOX_BODY_SIZE, depth: FOX_BODY_SIZE });
   const hamsterBody = useRef<Barrier>({
     x: HAMSTER_PATCH.x + HAMSTER_START.x,
     z: HAMSTER_PATCH.z + HAMSTER_START.z,

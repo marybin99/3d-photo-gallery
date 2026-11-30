@@ -9,8 +9,9 @@ import {
   slotLabel,
   validateDraft,
   validateImageFile,
-  type ArtworkRecord,
 } from '../src/features/artworks/artworkModel.ts';
+import type { ArtworkRecord } from '../src/features/artworks/types.ts';
+import { artworkFrameSize } from '../src/features/artworks/frameSize.ts';
 import { artworks } from '../src/features/artworks/artworkSlots.ts';
 
 const user = '11111111-1111-4111-8111-111111111111';
@@ -66,10 +67,11 @@ function repository(
   return { api: createArtworkRepository(client), calls };
 }
 
-test('metadata and image validation rejects invalid slots, empty titles and unsafe formats', () => {
+test('metadata accepts empty titles and rejects invalid slots, oversized titles, and unsafe formats', () => {
   assert.equal(validateDraft(draft).title, '새로운 빛');
   assert.throws(() => validateDraft({ ...draft, slot_id: '99' }));
-  assert.throws(() => validateDraft({ ...draft, title: '  ' }));
+  assert.equal(validateDraft({ ...draft, title: '  ' }).title, '');
+  assert.throws(() => validateDraft({ ...draft, title: '가'.repeat(121) }), /120자/);
   assert.throws(() =>
     validateDraft({ ...draft, description: '가'.repeat(2001) }),
   );
@@ -96,6 +98,79 @@ test('database works reuse validated scene slots instead of arbitrary coordinate
   assert.throws(() =>
     recordToArtwork({ ...existing, slot_id: '999' }, 'image'),
   );
+});
+
+test('photo fitting follows portrait and landscape ratios without enlarging the original frame', () => {
+  const standard = artworkFrameSize(false);
+  for (const ratio of [0.25, 0.75, 1, 1.35, 2, 5]) {
+    const frame = artworkFrameSize(false, ratio);
+    assert.ok(Math.abs(frame.imageWidth / frame.imageHeight - ratio) < 1e-9);
+    assert.ok(frame.width <= standard.width && frame.height <= standard.height);
+    assert.ok(frame.labelY < -frame.height / 2);
+  }
+  assert.deepEqual(artworkFrameSize(false, 0), standard);
+  assert.deepEqual(artworkFrameSize(true, 0.5), artworkFrameSize(true));
+  assert.equal(recordToArtwork(existing, 'photo').fitFrameToImage, false);
+  assert.equal(recordToArtwork({ ...existing, fit_frame_to_image: true }, 'photo').fitFrameToImage, true);
+  assert.equal(validateDraft({
+    ...draft,
+    youtube_url: 'https://youtu.be/dQw4w9WgXcQ',
+    fit_frame_to_image: true,
+  }).fit_frame_to_image, false);
+});
+
+test('saving a frame-fit change updates the existing photo without uploading it again', async () => {
+  const { api, calls } = repository((request) => json({ ...existing, ...JSON.parse(request.body) }));
+  const fit = await api.save(user, { ...draft, fit_frame_to_image: true }, existing, null);
+  const fixed = await api.save(user, { ...draft, fit_frame_to_image: false }, fit.record, null);
+  assert.equal(fit.record.fit_frame_to_image, true);
+  assert.equal(fixed.record.fit_frame_to_image, false);
+  assert.ok(calls.every((call) => call.method === 'PATCH' && call.url.pathname === '/rest/v1/artworks'));
+  assert.equal(calls.length, 2);
+});
+
+test('an untitled empty frame saves its color without touching Storage', async () => {
+  const { api, calls } = repository((request) => json({ ...existing, ...JSON.parse(request.body) }));
+  const saved = await api.save(user, {
+    ...draft,
+    title: '',
+    frame_color: '#6699a0',
+    fit_frame_to_image: true,
+  }, null, null, { emptyFrame: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].method, 'POST');
+  assert.equal(saved.record.image_path, null);
+  assert.equal(saved.record.youtube_url, null);
+  assert.equal(saved.record.fit_frame_to_image, false);
+  const displayed = recordToArtwork(saved.record, '');
+  assert.equal(displayed.image, '');
+  assert.equal(displayed.title, '');
+  assert.equal(displayed.frameColor, '#6699a0');
+});
+
+test('switching a fitted photo to a blank frame clears fitting before releasing the old photo', async () => {
+  const { api, calls } = repository((request) => request.method === 'PATCH'
+    ? json({ ...existing, ...JSON.parse(request.body) })
+    : json([]));
+  const saved = await api.save(user, draft, { ...existing, fit_frame_to_image: true }, null, { emptyFrame: true });
+  assert.equal(saved.record.fit_frame_to_image, false);
+  assert.deepEqual(calls.map(({ method }) => method), ['PATCH', 'DELETE']);
+  assert.deepEqual(JSON.parse(calls[1].body).prefixes, [oldPath]);
+});
+
+test('before the frame-fit migration, fixed frames are still readable and editable', async () => {
+  const { api, calls } = repository((request) => {
+    if (request.url.searchParams.get('select')?.includes('fit_frame_to_image')) {
+      return json({ code: '42703', message: 'column artworks.fit_frame_to_image does not exist' }, 400);
+    }
+    return request.method === 'GET' ? json([existing]) : json({ ...existing, ...JSON.parse(request.body) });
+  });
+  assert.deepEqual(await api.list(true), [existing]);
+  assert.equal(calls[1].url.searchParams.get('is_published'), 'eq.true');
+  await api.save(user, { ...draft, fit_frame_to_image: false }, existing, null);
+  assert.equal('fit_frame_to_image' in JSON.parse(calls[2].body), false);
+  await assert.rejects(() => api.save(user, { ...draft, fit_frame_to_image: true }, existing, null), /artwork-frame-fit.sql/);
+  assert.equal(calls.length, 3);
 });
 
 test('public catalogue explicitly requests only published works and signs their private images', async () => {

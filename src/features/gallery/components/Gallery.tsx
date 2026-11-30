@@ -27,6 +27,7 @@ import {
 import Character from './Character';
 import type { AvatarChoice } from '../avatar';
 import GalleryFox from './GalleryFox';
+import { FOX_BODY_SIZE } from '../foxPatrol';
 import { companionViewObstacles } from '../companionInteraction';
 import { HAMSTER_COLLISION_SIZE, HAMSTER_PATCH, HAMSTER_START } from '../hamsterRoam';
 import type { PetTarget } from './usePetInteraction';
@@ -580,7 +581,7 @@ export default function Gallery({
   videoPositions: Map<string, number>;
   layout: GalleryLayout;
 }) {
-  const foxBody = useRef<Barrier>({ x: 0, z: 0, width: 0.76, depth: 0.76 });
+  const foxBody = useRef<Barrier>({ x: 0, z: 0, width: FOX_BODY_SIZE, depth: FOX_BODY_SIZE });
   const hamsterBody = useRef<Barrier>({
     x: HAMSTER_PATCH.x + HAMSTER_START.x,
     z: HAMSTER_PATCH.z + HAMSTER_START.z,

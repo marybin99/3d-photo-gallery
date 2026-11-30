@@ -4,7 +4,7 @@ import { Billboard } from '@react-three/drei';
 import { Group, MathUtils, MeshBasicMaterial, QuadraticBezierCurve3, Vector2, Vector3, type Box3 } from 'three';
 import { createFoxHeartTexture } from '../foxHeart';
 import { createFoxRoute } from '../foxRoute';
-import { overlapsBarrier } from '../layout';
+import { createFoxPatrol, FOX_PACE, stepFoxPatrol } from '../foxPatrol';
 import { turnTowards, updateCharacterMotion } from '../locomotion';
 import type { Barrier, CharacterMotion, GalleryLayout, Pose } from '../types';
 import { usePetInteraction, type PetTarget } from './usePetInteraction';
@@ -13,7 +13,6 @@ const FUR = '#ce541d';
 const HEAD = '#e16929';
 const CREAM = '#fff0ce';
 const DARK = '#372120';
-const PACE = 1.45;
 const STRIDE = 0.5;
 const STANCE = 0.56;
 const START_YAW = 2.65;
@@ -107,7 +106,7 @@ export default function GalleryFox({
   const petTime = useRef(0);
   const [petted, setPetted] = useState(false);
   const motion = useRef<CharacterMotion>({ speed: 0, distance: 0, facing: START_YAW });
-  const patrol = useRef({ route, next: 1, wait: route[0].pause ?? 0, speed: 0 });
+  const patrol = useRef(createFoxPatrol(route));
   const gait = useRef(0);
   const time = useRef(0);
   const tailPhase = useRef(0);
@@ -133,7 +132,7 @@ export default function GalleryFox({
     const fox = root.current;
     if (!fox || !rig.current || !head.current || !tail.current) return;
     if (patrol.current.route !== route) {
-      patrol.current = { route, next: 1, wait: route[0].pause ?? 0, speed: 0 };
+      patrol.current = createFoxPatrol(route);
       motion.current = { speed: 0, distance: 0, facing: START_YAW };
       fox.position.set(route[0].x, 0, route[0].z);
     }
@@ -152,39 +151,10 @@ export default function GalleryFox({
       time.current += d;
     }
     if (!paused && !reducedMotion && !happy) {
-      if (state.wait > 0) {
-        state.wait -= d;
-      } else {
-        const target = route[state.next];
-        const x = target.x - fox.position.x;
-        const z = target.z - fox.position.z;
-        const distance = Math.hypot(x, z);
-        const targetSpeed = target.pause
-          ? Math.min(PACE, Math.sqrt(4.4 * distance))
-          : PACE;
-        state.speed = MathUtils.damp(state.speed, targetSpeed, 5, d);
-        const step = Math.min(distance, state.speed * d);
-        const nextX = distance > 0 ? fox.position.x + (x / distance) * step : target.x;
-        const nextZ = distance > 0 ? fox.position.z + (z / distance) * step : target.z;
-        const nextBody = { ...body.current, x: nextX, z: nextZ };
-        // Allow the fox to walk away if room navigation placed the visitor inside its body.
-        const separating =
-          overlapsBarrier(player.x, player.z, body.current) &&
-          Math.hypot(player.x - nextX, player.z - nextZ) >
-          Math.hypot(player.x - fox.position.x, player.z - fox.position.z);
-        if (overlapsBarrier(player.x, player.z, nextBody) && !separating) {
-          state.speed = 0;
-        } else {
-          dx = nextX - fox.position.x;
-          dz = nextZ - fox.position.z;
-          fox.position.set(nextX, 0, nextZ);
-          if (step === distance) {
-            state.next = (state.next + 1) % route.length;
-            state.wait = target.pause ?? 0;
-            if (state.wait > 0) state.speed = 0;
-          }
-        }
-      }
+      const next = stepFoxPatrol(state, fox.position, player, layout, d);
+      dx = next.x - fox.position.x;
+      dz = next.z - fox.position.z;
+      fox.position.set(next.x, 0, next.z);
     } else {
       state.speed = 0;
     }
@@ -200,7 +170,7 @@ export default function GalleryFox({
     fox.rotation.y = movement.facing;
     gait.current = reducedMotion
       ? 0
-      : MathUtils.damp(gait.current, movement.speed / PACE, 14, d);
+      : MathUtils.damp(gait.current, movement.speed / FOX_PACE, 14, d);
     const weight = gait.current;
     const cycle = movement.distance / STRIDE;
     const phase = cycle * Math.PI * 2;

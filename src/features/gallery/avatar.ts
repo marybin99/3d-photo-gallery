@@ -3,7 +3,7 @@ export const HAIRSTYLES = [
   { id: 'downcut', label: '다운컷' },
   { id: 'curly', label: '뽀글펌' },
   { id: 'mohawk', label: '모히칸' },
-  { id: 'shaggy', label: '장발' },
+  { id: 'chestnut', label: '밤톨머리' },
   { id: 'bob', label: '단발' },
   { id: 'lob', label: '중단발' },
   { id: 'bun', label: '묶음머리' },
@@ -53,7 +53,8 @@ const STORAGE_KEY = 'gallery-avatar';
 export function loadAvatar(): AvatarChoice | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    const hair = HAIRSTYLES.find(({ id }) => id === saved?.hair);
+    const savedHair = saved?.hair === 'shaggy' ? 'chestnut' : saved?.hair;
+    const hair = HAIRSTYLES.find(({ id }) => id === savedHair);
     if (!hair) return null;
 
     return {

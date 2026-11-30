@@ -23,8 +23,12 @@ type Style = {
   nape: number;
   part?: boolean;
   fringe?: number;
+  fringeWave?: number;
+  fringeTips?: readonly [angle: number, length: number, width: number][];
+  templeLift?: number;
   foreheadDepth?: number;
   crownRadius?: number;
+  crownWidth?: number;
   ridges: number;
   relief: number;
   blend: number;
@@ -196,22 +200,6 @@ const mohawkCrown = [
   lock(.059, .065, [-.266, 1.845, -.005], [-.314, 1.913, -.078], [-.398, 1.933, -.079], [-.446, 1.987, -.059]),
 ].map((spike) => ({ ...spike, blend: .026, pointed: true }));
 
-const shaggyFringe = [
-  { ...lock(.123, .096, [.027, 1.911, -.123], [.119, 1.819, -.313], [.16, 1.644, -.429], [.26, 1.491, -.459], [.382, 1.425, -.395], [.503, 1.418, -.292]), blend: .025 },
-  { ...lock(.109, .096, [.067, 1.91, -.034], [.254, 1.842, -.247], [.334, 1.72, -.375], [.434, 1.586, -.409], [.53, 1.527, -.317], [.62, 1.554, -.224]), blend: .02 },
-  { ...lock(.09, .09, [.17, 1.867, .037], [.355, 1.774, -.147], [.456, 1.655, -.273], [.529, 1.606, -.244], [.603, 1.68, -.172]), blend: .022 },
-  lock(.073, .071, [.047, 1.854, -.236], [.087, 1.736, -.376], [.111, 1.573, -.436], [.162, 1.464, -.451], [.218, 1.44, -.452]),
-];
-const shaggySides = [
-  lock(.101, .104, [.363, 1.718, .183], [.477, 1.55, .081], [.494, 1.357, -.002], [.47, 1.237, -.098], [.498, 1.197, -.128], [.558, 1.255, -.151]),
-  lock(.113, .09, [.365, 1.673, .251], [.454, 1.461, .196], [.45, 1.275, .134], [.414, 1.146, .05], [.471, 1.096, .013], [.514, 1.136, -.044]),
-];
-const shaggyBack = Array.from({ length: 7 }, (_, i) => {
-  const heading = (i - 3) * .44;
-  const turn = i % 2 === 0 ? 1 : -1;
-  return radialLock(heading, .113, .081, [1.901, .131, -.14], [1.707, .37, -.071], [1.478, .46, .09 * turn], [1.229, .412, -.072 * turn], [1.078 + i % 3 * .023, .349, .123 * turn], [1.058, .274, .15 * turn]);
-});
-
 const backBob = Array.from({ length: 9 }, (_, i) => {
   const heading = (i - 4) * .36;
   return radialLock(heading, .112, .075, [1.928, .086, -.11], [1.77, .32, -.064], [1.511, .43, -.023], [1.254, .432, .043], [1.095 + (i % 2) * .019, .36, .061], [1.035, .263, .076]);
@@ -230,6 +218,21 @@ const backLong = Array.from({ length: 8 }, (_, i) => {
   const heading = (i - 3.5) * .343;
   const bend = Math.sign(heading);
   return radialLock(heading, .128, .103, [1.908, .112, -.14 * bend], [1.657, .41, -.127 * bend], [1.349, .467, .061 * bend], [1.106, .417, .096 * bend], [.902, .449, -.052 * bend], [.693, .443, -.032 * bend], [.535 + i % 3 * .026, .308, .082 * bend]);
+});
+
+const chestnutLayers = Array.from({ length: 11 }, (_, i) => {
+  const heading = (i - 5) * .35;
+  const side = Math.sin(heading);
+  const variation = Math.sin(i * 1.7);
+  return radialLock(
+    heading, .067 + variation * .013, .037,
+    [1.883, .11, -.37],
+    [1.785 - .021 * side, .315, -.27],
+    [1.633 + .017 * variation, .442 + .009 * variation, -.13],
+    [1.475 + .031 * side, .47 + .008 * variation, -.024],
+    [1.35 + .055 * Math.abs(side), .441, .11],
+    [1.239 + .092 * Math.abs(side) + .018 * variation, .384, .14],
+  );
 });
 
 const styles: Record<Hairstyle, Style> = {
@@ -281,14 +284,37 @@ const styles: Record<Hairstyle, Style> = {
     blend: .032,
     locks: [...downcutBack, ...mohawkFringe, ...mohawkCrown],
   },
-  shaggy: {
-    nape: 2.65,
-    part: true,
-    fringe: 1.37,
-    ridges: 9,
-    relief: .032,
-    blend: .037,
-    locks: [...shaggyBack, ...shaggySides, ...mirror(shaggySides), ...shaggyFringe, ...mirror(shaggyFringe.slice(0, 3))],
+  chestnut: {
+    nape: 2.03,
+    fringe: 1.28,
+    fringeWave: .022,
+    fringeTips: [
+      [-.76, .18, .082], [-.58, .26, .071], [-.4, .2, .063], [-.26, .29, .062],
+      [-.11, .25, .055], [.04, .32, .066], [.18, .25, .055], [.32, .3, .066],
+      [.49, .21, .063], [.66, .18, .08], [.82, .13, .083],
+    ],
+    templeLift: .18,
+    foreheadDepth: .55,
+    crownRadius: .468,
+    crownWidth: .542,
+    ridges: 13,
+    relief: .017,
+    blend: .022,
+    locks: [
+      ...chestnutLayers,
+      ...[
+        lock(.054, .033, [-.199, 1.87, -.137], [-.319, 1.718, -.298], [-.455, 1.526, -.245], [-.461, 1.378, -.22]),
+        lock(.043, .032, [-.156, 1.866, -.202], [-.267, 1.747, -.313], [-.361, 1.602, -.353], [-.401, 1.487, -.327]),
+        lock(.048, .033, [-.115, 1.86, -.239], [-.19, 1.742, -.371], [-.265, 1.594, -.411], [-.299, 1.498, -.393]),
+        lock(.039, .031, [-.074, 1.864, -.227], [-.119, 1.739, -.395], [-.193, 1.603, -.435], [-.218, 1.498, -.424]),
+        lock(.051, .031, [-.041, 1.865, -.226], [-.068, 1.729, -.416], [-.104, 1.583, -.455], [-.129, 1.48, -.436]),
+        lock(.043, .03, [.008, 1.873, -.203], [.016, 1.731, -.421], [.014, 1.599, -.469], [.003, 1.479, -.453]),
+        lock(.05, .032, [.049, 1.871, -.183], [.108, 1.733, -.406], [.124, 1.584, -.451], [.105, 1.476, -.43]),
+        lock(.045, .031, [.11, 1.862, -.174], [.176, 1.729, -.378], [.222, 1.585, -.427], [.209, 1.486, -.406]),
+        lock(.048, .031, [.164, 1.866, -.142], [.282, 1.729, -.314], [.329, 1.57, -.372], [.312, 1.486, -.365]),
+        lock(.045, .031, [.22, 1.846, -.103], [.358, 1.704, -.231], [.442, 1.531, -.269], [.439, 1.414, -.251]),
+      ].map((sweep) => ({ ...sweep, pointed: true })),
+    ],
   },
   bob: {
     nape: 2.73,
@@ -354,11 +380,12 @@ function smoothUnion(a: number, b: number, radius: number) {
 }
 
 function fillScalp(field: Float32Array, {
-  nape, part, fringe, foreheadDepth = .485, crownRadius = .51, ridges, relief,
+  nape, part, fringe, fringeWave = .035, fringeTips, templeLift = 0,
+  foreheadDepth = .485, crownRadius = .51, crownWidth = .549, ridges, relief,
 }: Style) {
   for (let z = 0; z < resolution; z++) {
     for (let x = 0; x < resolution; x++) {
-      const lateral = gridX[x] / .549;
+      const lateral = gridX[x] / crownWidth;
       const forward = gridZ[z] < 0;
       const depth = (gridZ[z] - .033) / (forward && !part ? foreheadDepth : .463);
       const heading = Math.atan2(lateral, depth);
@@ -366,8 +393,16 @@ function fillScalp(field: Float32Array, {
       const front = Math.max(0, -Math.cos(heading));
       const hairline = part
         ? (fringe ?? 1.29) - (fringe === undefined ? .24 : .34) * front ** 12
-        : (fringe ?? 1.42) + .035 * Math.sin(ridges * heading);
-      const end = nape + (hairline - nape) * front ** 1.42;
+        : (fringe ?? 1.42) + fringeWave * Math.sin(ridges * heading);
+      let tipOffset = 0;
+      if (fringeTips && forward) {
+        const faceAngle = Math.atan2(lateral, -depth);
+        for (const [angle, length, width] of fringeTips) {
+          const distance = (faceAngle - angle) / width;
+          tipOffset = Math.max(tipOffset, length * Math.exp(-(distance ** 2)));
+        }
+      }
+      const end = nape + (hairline - nape) * front ** 1.42 - templeLift * Math.sin(heading) ** 2 + tipOffset;
       for (let y = 0; y < resolution; y++) {
         const vertical = (gridY[y] - 1.429) / crownRadius;
         const angle = Math.atan2(horizontal, vertical);

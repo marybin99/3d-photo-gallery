@@ -1,8 +1,8 @@
 import { useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Group, LatheGeometry, MathUtils, Shape, SphereGeometry, SplineCurve, Vector2, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import { Group, LatheGeometry, MathUtils, QuadraticBezierCurve3, Shape, SphereGeometry, SplineCurve, TubeGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { DEFAULT_AVATAR, type AvatarChoice } from '../avatar';
+import { DEFAULT_AVATAR, type AvatarChoice, type EyeStyle } from '../avatar';
 import type { CharacterMotion } from '../types';
 import AvatarHair from './AvatarHair';
 import SantaHat from './SantaHat';
@@ -88,6 +88,17 @@ const hood = sculpt(new SphereGeometry(1, 36, 24), (x, y, z) => [
 const hems = new RoundedBoxGeometry(2, 2, 2, 4, .46);
 const shoes = new RoundedBoxGeometry(2, 2, 2, 5, .81);
 const eye = new RoundedBoxGeometry(2, 2, 2, 4, .9);
+const smileEye = new TubeGeometry(new QuadraticBezierCurve3(
+  new Vector3(-.039, -.01, 0),
+  new Vector3(0, .045, -.007),
+  new Vector3(.039, -.01, 0),
+), 18, .011, 10);
+const eyeShapes: Record<EyeStyle, { size: Point; geometry: BufferGeometry }> = {
+  classic: { size: [.028, .058, .019], geometry: eye },
+  small: { size: [.019, .03, .016], geometry: eye },
+  line: { size: [.043, .011, .016], geometry: eye },
+  smile: { size: [1, 1, 1], geometry: smileEye },
+};
 
 const star = new Shape();
 for (let i = 0; i < 10; i++) {
@@ -139,6 +150,7 @@ export default function Character({
   const head = useRef<Group>(null);
   const blend = useRef(0);
   const shirt = shirtMaterials(avatar.shirtColor);
+  const eyes = eyeShapes[avatar.eyes];
 
   useFrame(({ clock }, delta) => {
     if (!motion) return;
@@ -184,7 +196,17 @@ export default function Character({
             <group key={side}>
               <PlushShape position={[side * .453, .256, -.067]} size={[.105, .123, .097]} rotation={[0, side * -.22, side * .26]} material={plush.skin} />
               <PlushShape position={[side * .492, .253, -.147]} size={[.041, .058, .011]} rotation={[0, side * -.39, side * .26]} material={plush.ear} shadow={false} />
-              <PlushShape position={[side * .147, .353, -.39]} size={[.028, .058, .019]} rotation={[0, side * -.22, side * .018]} material={plush.eyes} geometry={eye} shadow={false} />
+              <PlushShape position={[side * .147, .353, -.39]} size={eyes.size} rotation={[0, side * -.22, side * .018]} material={plush.eyes} geometry={eyes.geometry} shadow={false} />
+              {avatar.brows !== 'none' && (
+                <PlushShape
+                  position={[side * .151, .444, -.387]}
+                  size={[.046, .009, .014]}
+                  rotation={[0, side * -.22, -side * (avatar.brows === 'worried' ? .48 : .09)]}
+                  material={plush.eyes}
+                  geometry={eye}
+                  shadow={false}
+                />
+              )}
               {[-1, 0, 1].map((stroke) => {
                 const x = side * .269 + stroke * .026;
                 return (

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
-import { DEFAULT_AVATAR, HAIR_COLORS, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
+import { BROW_STYLES, DEFAULT_AVATAR, EYE_STYLES, HAIR_COLORS, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
 import Character from './Character';
 import './avatarPicker.css';
 
@@ -49,6 +49,35 @@ function ColorOptions<Id extends string>({ name, legend, colors, selected, onSel
   );
 }
 
+function StyleOptions<Id extends string>({ name, legend, styles, selected, className, onSelect }: {
+  name: string;
+  legend: string;
+  styles: readonly { id: Id; label: string }[];
+  selected: Id;
+  className: string;
+  onSelect: (id: Id) => void;
+}) {
+  return (
+    <fieldset>
+      <legend>{legend}</legend>
+      <div className={`avatar-choices ${className}`}>
+        {styles.map(({ id, label }) => (
+          <label key={id}>
+            <input
+              type="radio"
+              name={name}
+              value={id}
+              checked={selected === id}
+              onChange={() => onSelect(id)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function AvatarPicker({
   initial,
   onConfirm,
@@ -59,6 +88,7 @@ export default function AvatarPicker({
   onCancel?: () => void;
 }) {
   const [choice, setChoice] = useState(initial ?? DEFAULT_AVATAR);
+  const [section, setSection] = useState<'style' | 'face'>('style');
   const [angle, setAngle] = useState(18);
   const drag = useRef<{ startX: number; startAngle: number } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -82,7 +112,10 @@ export default function AvatarPicker({
       <div className="avatar-picker-layout">
         <header className="avatar-picker-header">
           <h1 id="avatar-picker-title">캐릭터 선택</h1>
-          <p>전시장을 함께 둘러볼 캐릭터를 골라주세요.</p>
+          <div className="avatar-picker-sections" role="group" aria-label="꾸미기 항목">
+            <button type="button" aria-pressed={section === 'style'} onClick={() => setSection('style')}>헤어·색상</button>
+            <button type="button" aria-pressed={section === 'face'} onClick={() => setSection('face')}>눈·눈썹</button>
+          </div>
         </header>
         <div
           className="avatar-stage"
@@ -161,36 +194,48 @@ export default function AvatarPicker({
             onConfirm(choice);
           }}
         >
-          <fieldset>
-            <legend>헤어스타일</legend>
-            <div className="avatar-choices avatar-hairstyles">
-              {HAIRSTYLES.map(({ id, label }) => (
-                <label key={id}>
-                  <input
-                    type="radio"
-                    name="avatar-hair"
-                    checked={choice.hair === id}
-                    onChange={() => setChoice((current) => ({ ...current, hair: id }))}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="avatar-color-palettes">
-            <ColorOptions
-              name="avatar-hair-color"
-              legend="머리 색상"
-              colors={HAIR_COLORS}
-              selected={choice.hairColor}
-              onSelect={(hairColor) => setChoice((current) => ({ ...current, hairColor }))}
+          <div className="avatar-option-panel avatar-option-panel--style" inert={section !== 'style'} aria-hidden={section !== 'style'}>
+            <StyleOptions
+              name="avatar-hair"
+              legend="헤어스타일"
+              styles={HAIRSTYLES}
+              selected={choice.hair}
+              className="avatar-hairstyles"
+              onSelect={(hair) => setChoice((current) => ({ ...current, hair }))}
             />
-            <ColorOptions
-              name="avatar-shirt-color"
-              legend="상의 색상"
-              colors={SHIRT_COLORS}
-              selected={choice.shirtColor}
-              onSelect={(shirtColor) => setChoice((current) => ({ ...current, shirtColor }))}
+            <div className="avatar-color-palettes">
+              <ColorOptions
+                name="avatar-hair-color"
+                legend="머리 색상"
+                colors={HAIR_COLORS}
+                selected={choice.hairColor}
+                onSelect={(hairColor) => setChoice((current) => ({ ...current, hairColor }))}
+              />
+              <ColorOptions
+                name="avatar-shirt-color"
+                legend="상의 색상"
+                colors={SHIRT_COLORS}
+                selected={choice.shirtColor}
+                onSelect={(shirtColor) => setChoice((current) => ({ ...current, shirtColor }))}
+              />
+            </div>
+          </div>
+          <div className="avatar-option-panel avatar-option-panel--face" inert={section !== 'face'} aria-hidden={section !== 'face'}>
+            <StyleOptions
+              name="avatar-eyes"
+              legend="눈 모양"
+              styles={EYE_STYLES}
+              selected={choice.eyes}
+              className="avatar-eye-styles"
+              onSelect={(eyes) => setChoice((current) => ({ ...current, eyes }))}
+            />
+            <StyleOptions
+              name="avatar-brows"
+              legend="눈썹 모양"
+              styles={BROW_STYLES}
+              selected={choice.brows}
+              className="avatar-brow-styles"
+              onSelect={(brows) => setChoice((current) => ({ ...current, brows }))}
             />
           </div>
           <div className="avatar-picker-actions">

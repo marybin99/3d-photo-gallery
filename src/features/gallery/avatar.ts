@@ -31,13 +31,30 @@ export const SHIRT_COLORS = [
   { id: 'charcoal', label: '차콜', hex: '#484852' },
 ] as const;
 
+export const EYE_STYLES = [
+  { id: 'classic', label: '기본 눈' },
+  { id: 'small', label: '작은 눈' },
+  { id: 'line', label: '일자 눈' },
+  { id: 'smile', label: '웃는 눈' },
+] as const;
+
+export const BROW_STYLES = [
+  { id: 'none', label: '없음' },
+  { id: 'soft', label: '기본 눈썹' },
+  { id: 'worried', label: '팔자 눈썹' },
+] as const;
+
 export type Hairstyle = (typeof HAIRSTYLES)[number]['id'];
 export type HairColor = (typeof HAIR_COLORS)[number]['id'];
 export type ShirtColor = (typeof SHIRT_COLORS)[number]['id'];
+export type EyeStyle = (typeof EYE_STYLES)[number]['id'];
+export type BrowStyle = (typeof BROW_STYLES)[number]['id'];
 export type AvatarChoice = {
   hair: Hairstyle;
   hairColor: HairColor;
   shirtColor: ShirtColor;
+  eyes: EyeStyle;
+  brows: BrowStyle;
   santaHat: boolean;
 };
 
@@ -45,6 +62,8 @@ export const DEFAULT_AVATAR: AvatarChoice = {
   hair: 'classic',
   hairColor: 'dark-brown',
   shirtColor: 'white',
+  eyes: 'classic',
+  brows: 'none',
   santaHat: false,
 };
 
@@ -61,6 +80,8 @@ export function loadAvatar(): AvatarChoice | null {
       hair: hair.id,
       hairColor: HAIR_COLORS.find(({ id }) => id === saved.hairColor)?.id ?? DEFAULT_AVATAR.hairColor,
       shirtColor: SHIRT_COLORS.find(({ id }) => id === saved.shirtColor)?.id ?? DEFAULT_AVATAR.shirtColor,
+      eyes: EYE_STYLES.find(({ id }) => id === saved.eyes)?.id ?? DEFAULT_AVATAR.eyes,
+      brows: BROW_STYLES.find(({ id }) => id === saved.brows)?.id ?? DEFAULT_AVATAR.brows,
       santaHat: saved.santaHat === true,
     };
   } catch {

@@ -42,6 +42,7 @@ import {
 } from '../controls';
 import {
   followCameraPosition,
+  FOLLOW_DISTANCE,
   CAMERA_LOOK_HEIGHT,
   GALLERY_FOV,
   lobbyFieldOfView,
@@ -256,6 +257,7 @@ function Player({
       ? events.connected
       : (gl.domElement.parentElement ?? gl.domElement);
   const pitch = useRef(DEFAULT_PITCH);
+  const zoom = useRef(1);
   const orbit = useRef({
     yaw: pose.current.yaw,
     pitch: DEFAULT_PITCH,
@@ -271,6 +273,19 @@ function Player({
       pitch.current = look.pitch;
     });
   }, [lookSurface, paused, pose]);
+  useEffect(() => {
+    const onWheel = (event: WheelEvent) => {
+      if (paused) return;
+      event.preventDefault();
+      zoom.current = THREE.MathUtils.clamp(
+        zoom.current * Math.exp(event.deltaY * 0.001),
+        0.45,
+        1.6,
+      );
+    };
+    lookSurface.addEventListener('wheel', onWheel, { passive: false });
+    return () => lookSurface.removeEventListener('wheel', onWheel);
+  }, [lookSurface, paused]);
   const broadcast = useRef(0);
   const lastPublishedPose = useRef({ ...pose.current });
   const keys = useKeyboard(!paused);
@@ -387,11 +402,12 @@ function Player({
           Math.max(0.15, lookAt.distanceTo(hit) - 0.15),
         );
     }
+    const zoomedDistance = Math.min(distance, FOLLOW_DISTANCE * zoom.current);
     view.distance = resetCamera
-      ? distance
+      ? zoomedDistance
       : Math.min(
           distance,
-          THREE.MathUtils.damp(view.distance, distance, 14, d),
+          THREE.MathUtils.damp(view.distance, zoomedDistance, 14, d),
         );
     camera.position.copy(lookAt).addScaledVector(ray.direction, view.distance);
     camera.lookAt(lookAt);
@@ -512,11 +528,6 @@ function Doorway({
   color?: string;
   signTextColor?: string;
 }) {
-  const outlineWidth = color === DEFAULT_ENTRANCE_COLOR ? 0 : 0.012;
-  const signOutlineColor = useMemo(() => {
-    const { r, g, b } = new THREE.Color(signTextColor);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? '#33291f' : '#fff6e7';
-  }, [signTextColor]);
   return (
     <group position={position} rotation={[0, rotation, 0]}>
       {closed && <ClosedRoomCurtain />}
@@ -526,16 +537,13 @@ function Doorway({
       <Text
         position={[0, 4.32, 0.24]}
         fontSize={0.28}
+        fontWeight={600}
         maxWidth={3.6}
         overflowWrap="break-word"
         lineHeight={1.1}
         textAlign="center"
         anchorY="middle"
         color={signTextColor}
-        outlineWidth={
-          signTextColor === DEFAULT_SIGN_TEXT_COLOR ? outlineWidth : 0.012
-        }
-        outlineColor={signOutlineColor}
       >
         {label}
       </Text>
@@ -544,8 +552,6 @@ function Doorway({
         rotation={[0, Math.PI, 0]}
         fontSize={0.22}
         color={DEFAULT_SIGN_TEXT_COLOR}
-        outlineWidth={outlineWidth}
-        outlineColor="#33291f"
       >
         {returnLabel}
       </Text>

@@ -1,6 +1,7 @@
 import type { RoomNames, RoomRecord } from './types.ts';
 
 export const roomIds = ['A', 'B', 'C'] as const;
+export const ROOM_NAME_MAX_CHARACTERS = 24;
 export const defaultRoomNames: RoomNames = {
   A: 'A 전시실',
   B: 'B 전시실',
@@ -16,10 +17,12 @@ export function validateRoomName(name: string) {
   const value = name.trim();
   if (
     !value ||
-    Array.from(value).length > 24 ||
+    Array.from(value).length > ROOM_NAME_MAX_CHARACTERS ||
     /[\u0000-\u001f\u007f]/.test(value)
   )
-    throw new Error('전시실 이름은 줄바꿈 없이 1~24자로 입력해 주세요.');
+    throw new Error(
+      `전시실 이름은 줄바꿈 없이 1~${ROOM_NAME_MAX_CHARACTERS}자로 입력해 주세요.`,
+    );
   return value;
 }
 export function namesFromRecords(records: RoomRecord[]): RoomNames {

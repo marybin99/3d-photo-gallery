@@ -94,6 +94,7 @@ const brimHeights: Partial<Record<Hairstyle, number>> = {
   classic: .866,
   curly: .874,
   mohawk: .879,
+  chestnut: .834,
   bob: .865,
   bun: .879,
   braids: .865,

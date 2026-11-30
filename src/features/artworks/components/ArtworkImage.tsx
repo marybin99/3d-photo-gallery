@@ -1,4 +1,4 @@
-import { Component, Suspense, type ReactNode } from 'react';
+import { Component, Suspense, useLayoutEffect, type ReactNode } from 'react';
 import { useTexture } from '@react-three/drei';
 
 function EmptyImage({ failed = false, width=1.62, height=1.2 }: { failed?: boolean; width?:number; height?:number }) {
@@ -21,9 +21,15 @@ class ImageBoundary extends Component<
     return this.state.failed ? <EmptyImage failed width={this.props.width} height={this.props.height} /> : this.props.children;
   }
 }
-function ImagePlane({ url, width, height }: { url: string; width:number; height:number }) {
+type ImageProps = { url: string; width: number; height: number; onAspect?: (aspect: number) => void };
+
+function ImagePlane({ url, width, height, onAspect }: ImageProps) {
   const texture = useTexture(url);
   const image = texture.image as { width: number; height: number };
+  const aspect = image.width / image.height;
+  useLayoutEffect(() => {
+    onAspect?.(aspect);
+  }, [aspect, onAspect]);
   const scale = Math.min(width / image.width, height / image.height);
   return (
     <mesh position={[0, 0, 0.071]}>
@@ -32,11 +38,11 @@ function ImagePlane({ url, width, height }: { url: string; width:number; height:
     </mesh>
   );
 }
-export default function ArtworkImage({ url, width=1.62, height=1.2 }: { url: string; width?:number; height?:number }) {
+export default function ArtworkImage({ url, width=1.62, height=1.2, onAspect }: Omit<ImageProps, 'width' | 'height'> & Partial<Pick<ImageProps, 'width' | 'height'>>) {
   return (
     <ImageBoundary key={url} width={width} height={height}>
       <Suspense fallback={<EmptyImage width={width} height={height} />}>
-        <ImagePlane url={url} width={width} height={height} />
+        <ImagePlane url={url} width={width} height={height} onAspect={onAspect} />
       </Suspense>
     </ImageBoundary>
   );

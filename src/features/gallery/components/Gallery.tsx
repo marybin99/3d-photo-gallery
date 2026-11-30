@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, Text } from '@react-three/drei';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Artwork } from '../../artworks/types';
 import ArtworkImage from '../../artworks/components/ArtworkImage';
+import { artworkFrameSize } from '../../artworks/frameSize';
 import YouTubePlayer from '../../youtube/components/YouTubePlayer';
 import ClosedRoomCurtain from './ClosedRoomCurtain';
 import LobbyChristmas from './LobbyChristmas';
@@ -122,8 +123,10 @@ const ImageFrame = memo(function ImageFrame({
   videoPositions: Map<string, number>;
 }) {
   const isVideo = !!art.youtubeId;
-  const frameHeight = isVideo ? 1.17875 : 1.52;
-  const labelY = isVideo ? -0.73 : -0.88;
+  const [photo, setPhoto] = useState<{ url: string; aspect: number }>();
+  const receiveAspect = useCallback((aspect: number) => setPhoto({ url: art.image, aspect }), [art.image]);
+  const fitPhoto = !isVideo && art.fitFrameToImage;
+  const frame = artworkFrameSize(isVideo, fitPhoto && photo?.url === art.image ? photo.aspect : undefined);
   return (
     <group
       position={art.position}
@@ -143,21 +146,22 @@ const ImageFrame = memo(function ImageFrame({
       onPointerOut={() => (document.body.style.cursor = 'auto')}
     >
       <mesh position={[0, 0, 0]} castShadow>
-        <boxGeometry args={[1.94, frameHeight, 0.11]} />
+        <boxGeometry args={[frame.width, frame.height, 0.11]} />
         <meshStandardMaterial
           color={art.frameColor ?? DEFAULT_FRAME_COLOR}
           roughness={0.65}
         />
       </mesh>
       <mesh position={[0, 0, 0.064]}>
-        <planeGeometry args={isVideo ? [1.82, 1.05875] : [1.74, 1.32]} />
+        <planeGeometry args={[frame.matWidth, frame.matHeight]} />
         <meshBasicMaterial color="#fdfbf8" />
       </mesh>
       {art.image && (
         <ArtworkImage
           url={art.image}
-          width={isVideo ? 1.74 : 1.62}
-          height={isVideo ? 0.97875 : 1.2}
+          width={frame.imageWidth}
+          height={frame.imageHeight}
+          onAspect={fitPhoto ? receiveAspect : undefined}
         />
       )}
       {art.youtubeId && !playing && (
@@ -180,25 +184,29 @@ const ImageFrame = memo(function ImageFrame({
             <YouTubePlayer
               artworkId={art.id}
               videoId={art.youtubeId}
-              title={art.title}
+              title={art.title || '제목 없는 영상'}
               positions={videoPositions}
               controls={false}
             />
           </div>
         </Html>
       )}
-      <mesh position={[0, labelY, 0.08]}>
-        <planeGeometry args={[1.35, 0.25]} />
-        <meshBasicMaterial color="#f8f5ed" />
-      </mesh>
-      <Text
-        fontSize={0.115}
-        anchorX="center"
-        color="#51483e"
-        position={[0, labelY, 0.09]}
-      >
-        {art.title}
-      </Text>
+      {art.title && (
+        <>
+          <mesh position={[0, frame.labelY, 0.08]}>
+            <planeGeometry args={[1.35, 0.25]} />
+            <meshBasicMaterial color="#f8f5ed" />
+          </mesh>
+          <Text
+            fontSize={0.115}
+            anchorX="center"
+            color="#51483e"
+            position={[0, frame.labelY, 0.09]}
+          >
+            {art.title}
+          </Text>
+        </>
+      )}
       {art.wall === 'front' && (
         <spotLight
           position={[0, 2, 1.8]}

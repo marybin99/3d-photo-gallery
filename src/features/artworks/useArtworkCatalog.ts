@@ -26,7 +26,7 @@ export function useArtworkCatalog(availableSlots = artworks) {
       const urls = await repository.imageUrls(records);
       const next = records.map((record) => {
         const url = record.image_path ? urls.get(record.image_path) : '';
-        if (!record.youtube_url && !url) throw new Error('사진 주소를 불러오지 못했습니다.');
+        if (record.image_path && !url) throw new Error('사진 주소를 불러오지 못했습니다.');
         return recordToArtwork(record, url ?? '', availableSlots);
       });
       if (current === request.current) setItems(next);

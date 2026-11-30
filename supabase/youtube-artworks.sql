@@ -9,7 +9,6 @@ alter table public.artworks add constraint artworks_youtube_url_check check (
 );
 alter table public.artworks drop constraint if exists artworks_media_check;
 alter table public.artworks add constraint artworks_media_check check (
-  (youtube_url is null and image_path is not null)
-  or (youtube_url is not null and image_path is null)
+  youtube_url is null or image_path is null
 );
 commit;

@@ -5,6 +5,7 @@ export type Artwork = {
   image: string;
   youtubeId?: string;
   frameColor?: string;
+  fitFrameToImage?: boolean;
   position: [number, number, number];
   rotation: number;
   zone: string;
@@ -19,6 +20,7 @@ export type ArtworkRecord = {
   image_path: string | null;
   youtube_url?: string | null;
   frame_color?: string;
+  fit_frame_to_image?: boolean;
   is_published: boolean;
   created_at: string;
   updated_at: string;
@@ -27,6 +29,7 @@ export type ArtworkRecord = {
 export type ArtworkDraft = {
   youtube_url?: string;
   frame_color?: string;
+  fit_frame_to_image?: boolean;
   slot_id: string;
   title: string;
   description: string;

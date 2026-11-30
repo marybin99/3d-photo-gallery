@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
-import { avatarChoice, DEFAULT_AVATAR, HAIRSTYLES, type AvatarChoice, type AvatarGender } from '../avatar';
+import { DEFAULT_AVATAR, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
 import Character from './Character';
 import './avatarPicker.css';
 
@@ -133,33 +133,34 @@ export default function AvatarPicker({
           }}
         >
           <fieldset>
-            <legend>성별</legend>
-            <div className="avatar-choices avatar-genders">
-              {(['male', 'female'] satisfies AvatarGender[]).map((gender) => (
-                <label key={gender}>
-                  <input
-                    type="radio"
-                    name="avatar-gender"
-                    checked={choice.gender === gender}
-                    onChange={() => setChoice((current) => avatarChoice(gender, initial?.hair, current.santaHat))}
-                  />
-                  <span>{gender === 'male' ? '남' : '여'}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
             <legend>헤어스타일</legend>
             <div className="avatar-choices avatar-hairstyles">
-              {HAIRSTYLES[choice.gender].map(({ id, label }) => (
+              {HAIRSTYLES.map(({ id, label }) => (
                 <label key={id}>
                   <input
                     type="radio"
                     name="avatar-hair"
                     checked={choice.hair === id}
-                    onChange={() => setChoice((current) => avatarChoice(current.gender, id, current.santaHat))}
+                    onChange={() => setChoice((current) => ({ ...current, hair: id }))}
                   />
                   <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>상의 색상</legend>
+            <div className="avatar-choices avatar-shirt-colors">
+              {SHIRT_COLORS.map(({ id, label, hex }) => (
+                <label key={id} title={label}>
+                  <input
+                    type="radio"
+                    name="avatar-shirt-color"
+                    aria-label={label}
+                    checked={choice.shirtColor === id}
+                    onChange={() => setChoice((current) => ({ ...current, shirtColor: id }))}
+                  />
+                  <span aria-hidden="true"><i style={{ backgroundColor: hex }} /></span>
                 </label>
               ))}
             </div>

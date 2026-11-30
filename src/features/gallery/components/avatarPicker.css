@@ -163,12 +163,13 @@
   gap: 7px;
 }
 
-.avatar-genders {
-  grid-template-columns: repeat(2, 1fr);
+.avatar-hairstyles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-.avatar-hairstyles {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.avatar-shirt-colors {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  max-width: 400px;
 }
 
 .avatar-choices label {
@@ -202,6 +203,19 @@
   background: #efebf3;
   color: #393042;
   font-weight: 700;
+}
+
+.avatar-hairstyles span {
+  padding-inline: 3px;
+  font-size: .8125rem;
+  line-height: 1.25;
+}
+
+.avatar-shirt-colors span i {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #29233d26;
+  border-radius: 50%;
 }
 
 .avatar-choices input:focus-visible + span,
@@ -312,22 +326,21 @@
     padding: 4px;
   }
 
+  .avatar-hairstyles span {
+    padding-inline: 2px;
+  }
+
+  .avatar-shirt-colors span i {
+    width: clamp(18px, 6dvh, 22px);
+    height: clamp(18px, 6dvh, 22px);
+  }
+
   .avatar-picker-actions {
     align-self: end;
   }
 
   .avatar-picker-actions button {
     padding-inline: 12px;
-  }
-}
-
-@media (orientation: landscape) and (min-width: 660px) and (max-height: 500px) {
-  .avatar-hairstyles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .avatar-hairstyles span {
-    font-size: .8125rem;
   }
 }
 
@@ -348,9 +361,43 @@
     padding-block: 8px;
   }
 
+  .avatar-options,
+  .avatar-choices {
+    gap: 4px;
+  }
+
+  .avatar-options legend {
+    margin-bottom: 2px;
+  }
+
   .avatar-options legend,
   .avatar-choices span,
   .avatar-picker-actions button {
     line-height: 1.2;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 235px) {
+  .avatar-options {
+    grid-template-columns: minmax(0, 1.8fr) minmax(112px, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 8px;
+  }
+
+  .avatar-options fieldset:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .avatar-options fieldset:last-of-type {
+    align-self: end;
+  }
+
+  .avatar-picker-actions button {
+    padding-inline: 5px;
+    white-space: nowrap;
+  }
+
+  .avatar-picker-actions button[type='submit'] {
+    font-size: .875rem;
   }
 }

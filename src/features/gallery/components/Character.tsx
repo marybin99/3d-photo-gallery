@@ -6,7 +6,7 @@ import { DEFAULT_AVATAR, type AvatarChoice } from '../avatar';
 import type { CharacterMotion } from '../types';
 import AvatarHair from './AvatarHair';
 import SantaHat from './SantaHat';
-import { plush } from './avatarMaterials';
+import { plush, shirtMaterials } from './avatarMaterials';
 
 type Point = [number, number, number];
 
@@ -138,6 +138,7 @@ export default function Character({
   const rightArm = useRef<Group>(null);
   const head = useRef<Group>(null);
   const blend = useRef(0);
+  const shirt = shirtMaterials(avatar.shirtColor);
 
   useFrame(({ clock }, delta) => {
     if (!motion) return;
@@ -165,15 +166,15 @@ export default function Character({
       <group ref={rig} name="character-gait">
         <mesh castShadow>
           <primitive object={hoodie} attach="geometry" />
-          <primitive object={plush.hoodie} attach="material" />
+          <primitive object={shirt.fabric} attach="material" />
         </mesh>
-        <PlushShape position={[0, .664, .174]} size={[.238, .148, .149]} material={plush.hoodie} geometry={hood} />
+        <PlushShape position={[0, .664, .174]} size={[.238, .148, .149]} material={shirt.fabric} geometry={hood} />
         <PlushShape position={[0, .743, -.037]} size={[.145, .057, .11]} material={plush.skin} />
-        <PlushShape position={[-.086, .713, -.072]} size={[.135, .034, .092]} rotation={[.04, -.22, -.12]} material={plush.trim} />
-        <PlushShape position={[.078, .711, -.084]} size={[.134, .035, .089]} rotation={[.04, .24, .18]} material={plush.hoodie} />
+        <PlushShape position={[-.086, .713, -.072]} size={[.135, .034, .092]} rotation={[.04, -.22, -.12]} material={shirt.trim} />
+        <PlushShape position={[.078, .711, -.084]} size={[.134, .035, .089]} rotation={[.04, .24, .18]} material={shirt.fabric} />
         <mesh position={[0, .491, -.243]} rotation={[0, Math.PI, 0]} castShadow>
           <extrudeGeometry args={[star, { depth: .005, bevelEnabled: true, bevelThickness: .006, bevelSize: .008, bevelSegments: 4 }]} />
-          <primitive object={plush.shorts} attach="material" />
+          <primitive object={shirt.star} attach="material" />
         </mesh>
         <group position={[0, .741, 0]} scale={[1, 1.12, 1]} ref={head} name="avatar-head">
           <PlushShape position={[0, .416, -.026]} size={[.473, .416, .375]} material={plush.skin} geometry={face} />
@@ -208,13 +209,13 @@ export default function Character({
               <PlushShape position={[side * .006, -.23, -.053]} size={[.148, .071, .174]} material={plush.shoes} geometry={shoes} />
             </group>
             <group ref={side < 0 ? leftArm : rightArm} position={[side * .206, .657, .024]} rotation={[0, 0, side * .42]}>
-              <PlushShape position={[0, -.154, 0]} size={[.117, .198, .151]} material={plush.hoodie} geometry={sleeve} />
-              <PlushShape position={[0, -.31, -.002]} size={[.111, .043, .133]} material={plush.hoodie} geometry={shoes} />
+              <PlushShape position={[0, -.154, 0]} size={[.117, .198, .151]} material={shirt.fabric} geometry={sleeve} />
+              <PlushShape position={[0, -.31, -.002]} size={[.111, .043, .133]} material={shirt.fabric} geometry={shoes} />
               <PlushShape position={[0, -.365, -.021]} size={[.083, .073, .083]} material={plush.skin} />
               <PlushShape position={[-side * .043, -.361, -.071]} size={[.032, .043, .038]} material={plush.skin} />
             </group>
-            <PlushShape position={[side * .081, .629, -.194]} size={[.01, .087, .014]} rotation={[-.2, 0, side * .105]} material={plush.cords} />
-            <PlushShape position={[side * .088, .552, -.219]} size={[.015, .019, .014]} material={plush.cords} />
+            <PlushShape position={[side * .081, .629, -.194]} size={[.01, .087, .014]} rotation={[-.2, 0, side * .105]} material={shirt.cords} />
+            <PlushShape position={[side * .088, .552, -.219]} size={[.015, .019, .014]} material={shirt.cords} />
           </group>
         ))}
       </group>

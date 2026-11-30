@@ -1,4 +1,5 @@
 import {
+  Color,
   DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -6,6 +7,7 @@ import {
   RedFormat,
   RepeatWrapping,
 } from 'three';
+import { SHIRT_COLORS, type ShirtColor } from '../avatar';
 
 const size = 128;
 const fibers = new Uint8Array(size * size);
@@ -49,7 +51,7 @@ const hair = new MeshPhysicalMaterial({
   bumpScale: .0032,
 });
 
-function matte(color: string, sheenColor: string, sheen: number, bumpScale = 0.001) {
+function matte(color: string | Color, sheenColor: string, sheen: number, bumpScale = 0.001) {
   return new MeshPhysicalMaterial({
     color,
     roughness: .88,
@@ -70,10 +72,29 @@ export const plush = {
   hair,
   hatRed: matte('#bb2637', '#f58286', .51, .002),
   hatFur: matte('#fff4e8', '#ffffff', .54, .0025),
-  hoodie: matte('#f3d5c2', '#fff2e2', .43, .0018),
-  trim: matte('#edcbb6', '#ffeddd', .4, .0018),
-  cords: matte('#f8ded0', '#fff4e9', .4, .0013),
   shorts: matte('#423838', '#97847f', .31, .0016),
   shortsHem: matte('#4c4141', '#97847f', .3, .0016),
   shoes: matte('#f2d2c0', '#fff0e3', .39, .0014),
 };
+
+const creamShirt = {
+  fabric: matte(SHIRT_COLORS[0].hex, '#fff2e2', .43, .0018),
+  trim: matte('#edcbb6', '#ffeddd', .4, .0018),
+  cords: matte('#f8ded0', '#fff4e9', .4, .0013),
+  star: plush.shorts,
+};
+
+const shirts = new Map(SHIRT_COLORS.slice(1).map(({ id, hex }) => {
+  const color = new Color(hex);
+  const cords = matte(color.clone().lerp(new Color('#ffffff'), .22), hex, .4, .0013);
+  return [id, {
+    fabric: matte(color, hex, .43, .0018),
+    trim: matte(color.clone().multiplyScalar(.82), hex, .4, .0018),
+    cords,
+    star: id === 'navy' || id === 'charcoal' ? creamShirt.cords : plush.shorts,
+  }] as const;
+}));
+
+export function shirtMaterials(color: ShirtColor) {
+  return shirts.get(color) ?? creamShirt;
+}

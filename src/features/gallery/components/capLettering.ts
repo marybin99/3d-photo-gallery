@@ -1,29 +1,21 @@
 import { CanvasTexture, MeshStandardMaterial, SRGBColorSpace } from 'three';
 
-// Condensed lettering drawn at a common 100-unit cap height.
+// Lowercase stitching outlines share a baseline at y = 80.
 const glyphs = {
-  L: { width: 38, outline: 'M0 0H19V8H15V90H27V78H38V100H0V92H4V8H0Z' },
-  E: { width: 40, outline: 'M0 0H40V22H30V10H15V43H24V35H33V61H24V53H15V90H30V77H40V100H0V92H4V8H0Z' },
-  A: { width: 45, outline: 'M14 0H31L42 92H45V100H26V92H30L28 73H15L13 92H17V100H0V92H3ZM17 63H27L22 21Z' },
-  P: { width: 42, outline: 'M0 0H30Q42 0 42 13V48Q42 59 30 59H15V92H20V100H0V92H4V8H0ZM15 10V49H27Q31 49 31 44V15Q31 10 27 10Z' },
-  T: { width: 43, outline: 'M0 0H43V25H33V10H27V91H32V100H11V91H16V10H10V25H0Z' },
-  O: { width: 42, outline: 'M13 0H29Q42 0 42 14V86Q42 100 29 100H13Q0 100 0 86V14Q0 0 13 0ZM16 10Q11 10 11 16V84Q11 90 16 90H26Q31 90 31 84V16Q31 10 26 10Z' },
-  V: { width: 46, outline: 'M0 0H20V8H15L23 78L32 8H28V0H46V8H43L30 100H16L3 8H0Z' },
-  C: { width: 41, outline: 'M13 0H28Q41 0 41 13V28H30V16Q30 10 26 10H16Q11 10 11 16V84Q11 90 16 90H26Q30 90 30 84V72H41V87Q41 100 28 100H13Q0 100 0 86V14Q0 0 13 0Z' },
-  R: { width: 44, outline: 'M0 0H30Q42 0 42 13V42Q42 51 34 54L42 92H44V100H26V92H30L23 57H15V92H19V100H0V92H4V8H0ZM15 10V47H27Q31 47 31 42V15Q31 10 27 10Z' },
+  k: { width: 46, outline: 'M0 0H11V47L33 23H46L24 48L46 80H33L17 56L11 62V80H0Z' },
+  y: { width: 47, outline: 'M0 23H12L24 61L36 23H47L27 82Q22 100 9 100H3V90H8Q15 90 18 81L19 77Z' },
+  u: { width: 45, outline: 'M0 23H11V58Q11 70 21 70Q34 70 34 56V23H45V80H34V73Q28 81 17 81Q0 81 0 62Z' },
+  z: { width: 43, outline: 'M1 23H42V32L14 70H43V80H0V71L28 33H1Z' },
+  i: { width: 12, outline: 'M0 3H12V15H0ZM1 23H11V80H1Z' },
 } as const;
 
-const words = [
-  { letters: ['L', 'E', 'A', 'P'], width: 1, height: 1 },
-  { letters: ['T', 'O'], width: .81, height: .68 },
-  { letters: ['V', 'E', 'C', 'T', 'O', 'R'], width: 1, height: 1 },
-] as const;
-const spacing = 5;
-const wordSpacing = 20;
-const letterWidth = 948;
-const designWidth = words.reduce((width, word) => (
-  width + word.letters.reduce((length, letter) => length + (glyphs[letter].width + spacing) * word.width, 0)
-), wordSpacing * (words.length - 1));
+const letters = ['k', 'y', 'u', 'z', 'i', 'z', 'i'] as const;
+const spacing = 7;
+const letteringWidth = 700;
+const designWidth = letters.reduce(
+  (total, letter) => total + glyphs[letter].width,
+  spacing * (letters.length - 1),
+);
 
 let material: MeshStandardMaterial | undefined;
 
@@ -36,46 +28,42 @@ export function capLetteringMaterial() {
   const context = canvas.getContext('2d');
   if (!context) return undefined;
 
-  const scaleX = letterWidth / designWidth;
-  let x = (canvas.width - letterWidth) / 2;
-  for (const word of words) {
-    for (const letter of word.letters) {
-      const { width, outline } = glyphs[letter];
-      const glyphScaleX = scaleX * word.width;
-      const center = x + width * glyphScaleX / 2;
-      const arch = (center - canvas.width / 2) / (canvas.width / 2);
-      const glyph = new Path2D(outline);
-      context.save();
-      context.translate(center, 195 + 22 * arch * arch);
-      context.rotate(.10 * arch);
-      context.scale(glyphScaleX, 1.69 * word.height);
-      context.translate(-width / 2, -100);
-      context.lineJoin = 'round';
-      context.strokeStyle = '#781522';
-      context.lineWidth = 1.5;
-      context.stroke(glyph);
+  const scaleX = letteringWidth / designWidth;
+  let x = (canvas.width - letteringWidth) / 2;
+  for (const letter of letters) {
+    const { width, outline } = glyphs[letter];
+    const center = x + width * scaleX / 2;
+    const arch = (center - canvas.width / 2) / (canvas.width / 2);
+    const glyph = new Path2D(outline);
+    context.save();
+    context.translate(center, 149 + 14 * arch * arch);
+    context.rotate(.08 * arch);
+    context.scale(scaleX, 1.65);
+    context.translate(-width / 2, -80);
+    context.lineJoin = 'round';
+    context.strokeStyle = '#bcb9b3';
+    context.lineWidth = 1.3;
+    context.stroke(glyph);
 
-      const thread = context.createLinearGradient(0, 0, width, 0);
-      thread.addColorStop(0, '#9f1928');
-      thread.addColorStop(.25, '#cf3442');
-      thread.addColorStop(.6, '#b72132');
-      thread.addColorStop(1, '#941826');
-      context.fillStyle = thread;
-      context.fill(glyph, 'evenodd');
-      context.clip(glyph, 'evenodd');
-      context.strokeStyle = '#f08180';
-      context.globalAlpha = .24;
-      context.lineWidth = .7;
-      context.beginPath();
-      for (let y = 1; y <= 104; y += 2.6) {
-        context.moveTo(0, y);
-        context.lineTo(width, y - 4);
-      }
-      context.stroke();
-      context.restore();
-      x += (width + spacing) * glyphScaleX;
+    const thread = context.createLinearGradient(0, 0, width, 0);
+    thread.addColorStop(0, '#dddcd8');
+    thread.addColorStop(.25, '#ffffff');
+    thread.addColorStop(.6, '#f7f6f2');
+    thread.addColorStop(1, '#e3e1dc');
+    context.fillStyle = thread;
+    context.fill(glyph);
+    context.clip(glyph);
+    context.strokeStyle = '#ffffff';
+    context.globalAlpha = .25;
+    context.lineWidth = .7;
+    context.beginPath();
+    for (let y = 1; y <= 104; y += 2.6) {
+      context.moveTo(0, y);
+      context.lineTo(width, y - 4);
     }
-    x += wordSpacing * scaleX;
+    context.stroke();
+    context.restore();
+    x += (width + spacing) * scaleX;
   }
 
   const map = new CanvasTexture(canvas);

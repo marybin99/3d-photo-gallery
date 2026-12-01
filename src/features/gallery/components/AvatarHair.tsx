@@ -382,7 +382,7 @@ function smoothUnion(a: number, b: number, radius: number) {
 function fillScalp(field: Float32Array, {
   nape, part, fringe, fringeWave = .035, fringeTips, templeLift = 0,
   foreheadDepth = .485, crownRadius = .51, crownWidth = .549, ridges, relief,
-}: Style) {
+}: Style, coverTemples: boolean) {
   for (let z = 0; z < resolution; z++) {
     for (let x = 0; x < resolution; x++) {
       const lateral = gridX[x] / crownWidth;
@@ -402,7 +402,8 @@ function fillScalp(field: Float32Array, {
           tipOffset = Math.max(tipOffset, length * Math.exp(-(distance ** 2)));
         }
       }
-      const end = nape + (hairline - nape) * front ** 1.42 - templeLift * Math.sin(heading) ** 2 + tipOffset;
+      const temple = (coverTemples ? .16 * front : -templeLift) * Math.sin(heading) ** 2;
+      const end = nape + (hairline - nape) * front ** 1.42 + temple + tipOffset;
       for (let y = 0; y < resolution; y++) {
         const vertical = (gridY[y] - 1.429) / crownRadius;
         const angle = Math.atan2(horizontal, vertical);
@@ -482,16 +483,15 @@ const fittedHairGeometry = new Map<string, BufferGeometry>();
 export const hairOffsetY = -.96;
 
 export function hairGeometryFor(style: Hairstyle, wearingCap = false) {
-  const baseProfile = styles[style];
-  const coverTemples = wearingCap && Boolean(baseProfile.templeLift);
+  const profile = styles[style];
+  const coverTemples = wearingCap && Boolean(profile.templeLift);
   const key = coverTemples ? `${style}:cap` : style;
   const cached = hairGeometry.get(key);
   if (cached) return cached;
 
-  const profile = coverTemples ? { ...baseProfile, templeLift: 0 } : baseProfile;
   const surface = new MarchingCubes(resolution, hairMaterials[DEFAULT_AVATAR.hairColor], false, false, 72_000);
   surface.isolation = 0;
-  fillScalp(surface.field, profile);
+  fillScalp(surface.field, profile, coverTemples);
   const strand = new Float32Array(surface.field.length).fill(-Infinity);
   for (const lock of profile.locks) addLock(surface.field, strand, lock, profile.blend);
   surface.blur(.24);

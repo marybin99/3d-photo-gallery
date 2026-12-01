@@ -28,3 +28,13 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </React.StrictMode>,
 );
+
+if (import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+      updateViaCache: 'none',
+    }).catch((error: unknown) => {
+      console.warn('오프라인 안내 기능을 시작하지 못했습니다.', error);
+    });
+  }, { once: true });
+}

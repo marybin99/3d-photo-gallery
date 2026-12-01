@@ -429,6 +429,11 @@ function Player({
 }
 
 function GuestbookDesk({ onOpen }: { onOpen: () => void }) {
+  const bookScale = 0.8;
+  const topThickness = 0.16;
+  const legHeight = desk.height - topThickness + 0.02;
+  const legX = desk.width * 0.30;
+  const legZ = desk.depth * 0.23;
   const [hovered, setHovered] = useState(false);
   useEffect(() => {
     if (hovered) document.body.style.cursor = 'pointer';
@@ -439,22 +444,23 @@ function GuestbookDesk({ onOpen }: { onOpen: () => void }) {
   return (
     <group position={[BOOK.x, 0, BOOK.z]}>
       <Wall
-        position={[0, 1.1, 0]}
-        args={[desk.width, 0.16, desk.depth]}
+        position={[0, desk.height - topThickness / 2, 0]}
+        args={[desk.width, topThickness, desk.depth]}
         color="#80684f"
       />
-      {[-0.95, 0.95].flatMap((x) =>
-        [-0.45, 0.45].map((z) => (
+      {[-1, 1].flatMap((side) =>
+        [-1, 1].map((end) => (
           <Wall
-            key={`${x}-${z}`}
-            position={[x, 0.53, z]}
-            args={[0.12, 1.06, 0.12]}
+            key={`${side}-${end}`}
+            position={[side * legX, legHeight / 2, end * legZ]}
+            args={[0.12, legHeight, 0.12]}
             color="#80684f"
           />
         )),
       )}
       <group
-        position={[0, 1.27, 0]}
+        position={[0, desk.height + 0.09 * bookScale, 0]}
+        scale={bookScale}
         onClick={(e) => {
           e.stopPropagation();
           onOpen();

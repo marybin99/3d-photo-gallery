@@ -27,7 +27,7 @@ export const walls: Barrier[] = [
   { x: -5, z: -6, width: 6, depth: .3 },
   { x: 5, z: -6, width: 6, depth: .3 },
 ]
-export const desk: Barrier = { x: BOOK.x, z: BOOK.z, width: 2.4, depth: 1.4, height: 1.18 }
+export const desk = { x: BOOK.x, z: BOOK.z, width: 1.8, depth: 1.22, height: 1.18 } satisfies Barrier
 export const lobbyTree: Barrier = { x: 3.75, z: -4, width: 2.5, depth: 2.5, height: 4.15 }
 export const doorways = [
   { x: -8, z: 1, rotation: Math.PI/2, label: 'A · GALLERY', zone: 'A' },

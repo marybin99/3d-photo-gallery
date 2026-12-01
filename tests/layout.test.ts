@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { areaAt, areas, BOOK, canStand, createGalleryLayout, lobbyTree, moveAndSlide, SPAWN, walls } from '../src/features/gallery/layout.ts'
+import { areaAt, areas, BOOK, canStand, createGalleryLayout, desk, lobbyTree, moveAndSlide, PLAYER_RADIUS, SPAWN, walls } from '../src/features/gallery/layout.ts'
 import { artworks } from '../src/features/artworks/artworkSlots.ts'
 
 function walkPath(points: [number, number][]) {
@@ -87,11 +87,13 @@ test('diagonal movement slides along walls symmetrically', () => {
 })
 
 test('circle collision permits rounded corner clearance and includes doorway posts', () => {
-  assert.ok(canStand(-1.55,4.95),'Clear the desk corner with a circular body')
-  assert.equal(canStand(-1.56,4.94),false,'Circle must not overlap the desk corner')
+  const deskRight = desk.x + desk.width / 2
+  const deskFront = desk.z + desk.depth / 2
+  assert.ok(canStand(deskRight + .25, deskFront + .25),'Clear the desk corner with a circular body')
+  assert.equal(canStand(deskRight + .24, deskFront + .24),false,'Circle must not overlap the desk corner')
   assert.equal(canStand(-8.5,2.8),false,'Door trim protrudes beyond the wall')
   const deskHit=moveAndSlide(BOOK.x,6,0,-8)
-  assert.ok(deskHit.z>5.04 && deskHit.z<5.06)
+  assert.ok(Math.abs(deskHit.z - (deskFront + PLAYER_RADIUS)) < .01)
   assert.ok(canStand(deskHit.x,deskHit.z))
 })
 

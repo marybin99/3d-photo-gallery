@@ -225,16 +225,6 @@ export default function GalleryPage() {
             THE ROOM
             <small>ONLINE EXHIBITION</small>
           </div>
-          <div className="location-badge" role="status">
-            현재 위치 · {roomName(currentArea.id, rooms.names)}
-            <small>
-              {currentArea.id === 'LOBBY'
-                ? '펼쳐진 책을 클릭하면 방명록이 열립니다'
-                : currentArea.id === 'CORRIDOR'
-                  ? '통로 양옆의 문으로 전시실에 들어갈 수 있습니다'
-                  : '입구를 통해 로비와 다른 전시실로 이어집니다'}
-            </small>
-          </div>
           {musicTracks.length > 0 && <MusicControls tracks={musicTracks} />}
         </div>
         {(rooms.loading ||
@@ -317,7 +307,7 @@ export default function GalleryPage() {
           <label className="room-navigation">
             <span className="room-navigation-label">전시실 이동</span>
             <select
-              value={currentArea.id === 'LOBBY' ? '' : currentArea.id}
+              value={currentArea.id}
               disabled={paused || rooms.openIds.length === 0}
               onChange={(event) => {
                 const id = event.target.value;
@@ -330,12 +320,12 @@ export default function GalleryPage() {
                 }
               }}
             >
-              <option value="" disabled hidden>
-                {rooms.openIds.length ? '전시실 선택' : '오픈한 전시실 없음'}
+              <option value="LOBBY" disabled hidden>
+                {roomName('LOBBY', rooms.names)}
               </option>
               {currentArea.id === 'CORRIDOR' && (
                 <option value="CORRIDOR" disabled>
-                  연결 통로
+                  {roomName('CORRIDOR', rooms.names)}
                 </option>
               )}
               {rooms.ids.map((id) => (

@@ -1177,6 +1177,15 @@ main,
   }
 }
 
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) {
+    /* The iOS Home Screen status bar can soften content below its safe area. */
+    .gallery-view > :is(.top-left, .map-controls, .catalog-status) {
+      margin-top: 28px;
+    }
+  }
+}
+
 .youtube-player {
   position: relative;
   width: 100%;

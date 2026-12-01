@@ -126,6 +126,7 @@ export default function GalleryPage() {
       // Keep the current view usable without storage.
     }
   };
+  const snowToggleLabel = snowEnabled ? '눈 효과 끄기' : '눈 효과 켜기';
   const paused = choosingAvatar || selected !== null || guestbook;
   const currentArea = areaAt(pose.x, pose.z, layout);
   const currentOpenRoomId = rooms.openIds.includes(currentArea.id)
@@ -226,6 +227,34 @@ export default function GalleryPage() {
             <small>ONLINE EXHIBITION</small>
           </div>
           {musicTracks.length > 0 && <MusicControls tracks={musicTracks} />}
+          <button
+            type="button"
+            className="snow-toggle text-btn"
+            aria-pressed={snowEnabled}
+            aria-label={snowToggleLabel}
+            title={snowToggleLabel}
+            onClick={toggleSnow}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3m-6 16 3-3 3 3M3.6 10.7l4.1-1.1-1.1-4.1m10.8 13-1.1-4.1 4.1-1.1M6.6 18.5l1.1-4.1-4.1-1.1m16.8-2.6-4.1-1.1 1.1-4.1" />
+              {!snowEnabled && (
+                <>
+                  <path d="m3 3 18 18" stroke="#fffdf3" strokeWidth="4" />
+                  <path d="m3 3 18 18" />
+                </>
+              )}
+            </svg>
+          </button>
         </div>
         {(rooms.loading ||
           rooms.error ||
@@ -277,14 +306,6 @@ export default function GalleryPage() {
               onClick={() => setMinimap((v) => !v)}
             >
               {minimap ? '지도 숨기기' : '미니맵 보기'}
-            </button>
-            <button
-              type="button"
-              className="map-toggle snow-toggle"
-              aria-pressed={snowEnabled}
-              onClick={toggleSnow}
-            >
-              <span aria-hidden="true">❄</span> 눈 효과
             </button>
           </div>
         </div>

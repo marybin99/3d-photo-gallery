@@ -96,11 +96,13 @@ main,
   margin-top: 46px;
 }
 .top-left {
+  --top-left-gap: 10px;
+  --effect-toggle-size: 32px;
   position: absolute;
   top: 25px;
   left: 28px;
   display: flex;
-  gap: 10px;
+  gap: var(--top-left-gap);
   align-items: center;
 }
 .brand {
@@ -333,7 +335,7 @@ main,
   .top-left {
     top: 14px;
     left: 14px;
-    gap: 8px;
+    --top-left-gap: 8px;
   }
   .brand {
     font-size: 17px;
@@ -522,7 +524,7 @@ main,
   .top-left {
     top: 10px;
     left: max(12px, env(safe-area-inset-left, 0px));
-    gap: 8px;
+    --top-left-gap: 8px;
   }
   .brand {
     font-size: 16px;
@@ -1132,19 +1134,19 @@ main,
   position: static;
   white-space: nowrap;
 }
-.map-actions .snow-toggle[aria-pressed='true'] {
-  background: #e2eee9;
-  border-color: #82978c;
-  color: #254e41;
-}
 @media (max-width: 700px) {
   .map-controls {
     top: 12px;
     right: 10px;
-    width: 148px;
+    width: clamp(105px, calc(100vw - 204px), 148px);
   }
   .minimap-viewport {
     max-height: min(210px, 32dvh);
+  }
+}
+@media (max-width: 300px) {
+  .map-controls {
+    top: 54px;
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1222,24 +1224,23 @@ main,
 .art-detail .youtube-player {
   margin-bottom: 20px;
 }
-.music-controls {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.music-toggle {
+.music-toggle,
+.snow-toggle {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--effect-toggle-size);
+  height: var(--effect-toggle-size);
   padding: 0;
 }
 .music-next {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: calc(var(--effect-toggle-size) + var(--top-left-gap));
   padding: 7px 10px;
   white-space: nowrap;
 }
-.music-toggle[aria-pressed='true'] {
+.music-toggle[aria-pressed='true'],
+.snow-toggle[aria-pressed='true'] {
   background: #e2eee9;
   border-color: #82978c;
   color: #254e41;
@@ -1257,21 +1258,12 @@ main,
   border-radius: 5px;
   font-size: 11px;
 }
-
+.music-next ~ .music-playback-hint {
+  margin-top: 42px;
+}
 @media (max-width: 680px) {
-  .music-controls {
-    position: static;
-  }
-  .music-next {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-  }
   .music-playback-hint {
     min-width: min(180px, calc(100vw - 172px));
     max-width: calc(100vw - 172px);
-  }
-  .music-next ~ .music-playback-hint {
-    margin-top: 42px;
   }
 }

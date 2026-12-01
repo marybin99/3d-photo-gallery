@@ -3,15 +3,14 @@ import { artworks } from './artworkSlots';
 import { supabase } from '../../shared/lib/supabase';
 import { createArtworkRepository } from './artworkRepository';
 import { recordToArtwork } from './artworkModel';
+import type { Artwork } from './types';
 
 export function useArtworkCatalog(availableSlots = artworks) {
   const repository = useMemo(
     () => (supabase ? createArtworkRepository(supabase) : null),
     [],
   );
-  const [items, setItems] = useState<typeof artworks>(
-    repository ? [] : artworks,
-  );
+  const [items, setItems] = useState<Artwork[]>([]);
   const [loading, setLoading] = useState(!!repository);
   const [error, setError] = useState('');
   const request = useRef(0);
@@ -55,5 +54,5 @@ export function useArtworkCatalog(availableSlots = artworks) {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [reload]);
-  return { items, loading, error, reload, demo: !repository };
+  return { items, loading, error, reload };
 }

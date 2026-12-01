@@ -231,7 +231,7 @@ export default function GalleryPage() {
           rooms.error ||
           catalog.loading ||
           catalog.error ||
-          (!catalog.demo && catalog.items.length === 0)) && (
+          catalog.items.length === 0) && (
           <div
             className="catalog-status"
             role={rooms.error || catalog.error ? 'alert' : 'status'}

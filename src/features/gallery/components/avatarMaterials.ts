@@ -75,8 +75,8 @@ export const plush = {
   hatFur: matte('#fff4e8', '#ffffff', .54, .0025),
   cap: matte('#181818', '#555555', .4, .0018),
   capTrim: matte('#101010', '#3b3b3b', .29, .0012),
-  shorts: matte('#423838', '#97847f', .31, .0016),
-  shortsHem: matte('#4c4141', '#97847f', .3, .0016),
+  shorts: matte('#171717', '#555555', .31, .0016),
+  shortsHem: matte('#202020', '#555555', .3, .0016),
   shoes: matte('#f2d2c0', '#fff0e3', .39, .0014),
 };
 
@@ -86,6 +86,7 @@ const whiteShirt = {
   cords: matte('#f8ded0', '#fff4e9', .4, .0013),
   star: plush.shorts,
 };
+const whiteStar = matte('#ffffff', '#ffffff', .31, .0016);
 
 const shirts = new Map(SHIRT_COLORS.slice(1).map(({ id, hex }) => {
   const color = new Color(hex);
@@ -94,7 +95,7 @@ const shirts = new Map(SHIRT_COLORS.slice(1).map(({ id, hex }) => {
     fabric: matte(color, hex, .43, .0018),
     trim: matte(color.clone().multiplyScalar(.82), hex, .4, .0018),
     cords,
-    star: id === 'navy' || id === 'charcoal' ? whiteShirt.cords : plush.shorts,
+    star: id === 'navy' || id === 'charcoal' ? whiteStar : plush.shorts,
   }] as const;
 }));
 

@@ -72,7 +72,17 @@ function clipHairAtCapOpening(geometry: BufferGeometry, hair: Hairstyle, offsetY
         const bandHeight = edgeHeight - baseballCapBandDrop(point.z);
         const taper = MathUtils.smoothstep(point.y, bandHeight - .022, bandHeight + .047);
         const radius = Math.hypot(point.x / .506, point.z / .455);
-        const squeeze = MathUtils.lerp(1, 1 / Math.max(1, radius), taper);
+        let squeeze = MathUtils.lerp(1, 1 / Math.max(1, radius), taper);
+        if (hair === 'chestnut') {
+          // Keep the temple lock against the visor where the brim meets the band.
+          const side = MathUtils.smoothstep(Math.abs(point.x), .34, .39)
+            * (1 - MathUtils.smoothstep(Math.abs(point.x), .46, .51));
+          const front = MathUtils.smoothstep(-point.z, .21, .26)
+            * (1 - MathUtils.smoothstep(-point.z, .35, .42));
+          const edge = MathUtils.smoothstep(point.y, bandHeight - .015, bandHeight + .015)
+            * (1 - MathUtils.smoothstep(point.y, bandHeight + .038, bandHeight + .063));
+          squeeze *= 1 + .07 * side * front * edge;
+        }
         point.x *= squeeze;
         point.z *= squeeze;
         point.applyMatrix4(transform);

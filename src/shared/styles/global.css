@@ -100,7 +100,7 @@ main,
   top: 25px;
   left: 28px;
   display: flex;
-  gap: 20px;
+  gap: 10px;
   align-items: center;
 }
 .brand {
@@ -334,8 +334,6 @@ main,
     top: 14px;
     left: 14px;
     gap: 8px;
-    align-items: flex-start;
-    flex-direction: column;
   }
   .brand {
     font-size: 17px;
@@ -525,8 +523,6 @@ main,
     top: 10px;
     left: max(12px, env(safe-area-inset-left, 0px));
     gap: 8px;
-    align-items: flex-start;
-    flex-direction: column;
   }
   .brand {
     font-size: 16px;
@@ -1229,9 +1225,16 @@ main,
 .music-controls {
   position: relative;
   display: flex;
+  align-items: center;
   gap: 6px;
 }
-.music-toggle,
+.music-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
 .music-next {
   padding: 7px 10px;
   white-space: nowrap;
@@ -1253,4 +1256,22 @@ main,
   color: #665a50;
   border-radius: 5px;
   font-size: 11px;
+}
+
+@media (max-width: 680px) {
+  .music-controls {
+    position: static;
+  }
+  .music-next {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+  }
+  .music-playback-hint {
+    min-width: min(180px, calc(100vw - 172px));
+    max-width: calc(100vw - 172px);
+  }
+  .music-next ~ .music-playback-hint {
+    margin-top: 42px;
+  }
 }

@@ -3,11 +3,11 @@ export const HAIRSTYLES = [
   { id: 'downcut', label: '다운컷' },
   { id: 'curly', label: '뽀글펌' },
   { id: 'mohawk', label: '모히칸' },
-  { id: 'chestnut', label: '밤톨머리' },
+  { id: 'chestnut', label: '밤톨' },
   { id: 'bob', label: '단발' },
   { id: 'lob', label: '중단발' },
-  { id: 'bun', label: '묶음머리' },
-  { id: 'braids', label: '땋은머리' },
+  { id: 'bun', label: '똥머리' },
+  { id: 'braids', label: '양갈래' },
   { id: 'long', label: '긴머리' },
 ] as const;
 

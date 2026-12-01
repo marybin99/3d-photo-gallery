@@ -43,16 +43,34 @@ export default function MusicControls({ tracks }: { tracks: MusicTrack[] }) {
     setCurrentPath(tracks[(index + 1) % tracks.length].path);
   }
 
+  const toggleLabel = enabled ? '배경음악 소리 끄기' : '배경음악 소리 켜기';
+
   return (
     <div className="music-controls">
       <button
         type="button"
         className="music-toggle text-btn"
         aria-pressed={enabled}
-        aria-label={enabled ? '배경음악 소리 끄기' : '배경음악 소리 켜기'}
+        aria-label={toggleLabel}
+        title={toggleLabel}
         onClick={toggle}
       >
-        <span aria-hidden="true">♫</span> {enabled ? '소리 끄기' : '소리 켜기'}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z" />
+          {enabled
+            ? <path d="M15 9a4.2 4.2 0 0 1 0 6m3-9a8.4 8.4 0 0 1 0 12" />
+            : <path d="m16 9 5 6m0-6-5 6" />}
+        </svg>
       </button>
       {tracks.length > 1 && (enabled || error) && (
         <button type="button" className="music-next text-btn" onClick={next}>

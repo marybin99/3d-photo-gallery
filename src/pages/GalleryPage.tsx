@@ -126,6 +126,7 @@ export default function GalleryPage() {
       // Keep the current view usable without storage.
     }
   };
+  const snowToggleLabel = snowEnabled ? '눈 효과 끄기' : '눈 효과 켜기';
   const paused = choosingAvatar || selected !== null || guestbook;
   const currentArea = areaAt(pose.x, pose.z, layout);
   const currentOpenRoomId = rooms.openIds.includes(currentArea.id)
@@ -225,23 +226,41 @@ export default function GalleryPage() {
             THE ROOM
             <small>ONLINE EXHIBITION</small>
           </div>
-          <div className="location-badge" role="status">
-            현재 위치 · {roomName(currentArea.id, rooms.names)}
-            <small>
-              {currentArea.id === 'LOBBY'
-                ? '펼쳐진 책을 클릭하면 방명록이 열립니다'
-                : currentArea.id === 'CORRIDOR'
-                  ? '통로 양옆의 문으로 전시실에 들어갈 수 있습니다'
-                  : '입구를 통해 로비와 다른 전시실로 이어집니다'}
-            </small>
-          </div>
           {musicTracks.length > 0 && <MusicControls tracks={musicTracks} />}
+          <button
+            type="button"
+            className="snow-toggle text-btn"
+            aria-pressed={snowEnabled}
+            aria-label={snowToggleLabel}
+            title={snowToggleLabel}
+            onClick={toggleSnow}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3m-6 16 3-3 3 3M3.6 10.7l4.1-1.1-1.1-4.1m10.8 13-1.1-4.1 4.1-1.1M6.6 18.5l1.1-4.1-4.1-1.1m16.8-2.6-4.1-1.1 1.1-4.1" />
+              {!snowEnabled && (
+                <>
+                  <path d="m3 3 18 18" stroke="#fffdf3" strokeWidth="4" />
+                  <path d="m3 3 18 18" />
+                </>
+              )}
+            </svg>
+          </button>
         </div>
         {(rooms.loading ||
           rooms.error ||
           catalog.loading ||
           catalog.error ||
-          (!catalog.demo && catalog.items.length === 0)) && (
+          catalog.items.length === 0) && (
           <div
             className="catalog-status"
             role={rooms.error || catalog.error ? 'alert' : 'status'}
@@ -288,14 +307,6 @@ export default function GalleryPage() {
             >
               {minimap ? '지도 숨기기' : '미니맵 보기'}
             </button>
-            <button
-              type="button"
-              className="map-toggle snow-toggle"
-              aria-pressed={snowEnabled}
-              onClick={toggleSnow}
-            >
-              <span aria-hidden="true">❄</span> 눈 효과
-            </button>
           </div>
         </div>
         <div className="bottom-left">
@@ -317,7 +328,7 @@ export default function GalleryPage() {
           <label className="room-navigation">
             <span className="room-navigation-label">전시실 이동</span>
             <select
-              value={currentArea.id === 'LOBBY' ? '' : currentArea.id}
+              value={currentArea.id}
               disabled={paused || rooms.openIds.length === 0}
               onChange={(event) => {
                 const id = event.target.value;
@@ -330,12 +341,12 @@ export default function GalleryPage() {
                 }
               }}
             >
-              <option value="" disabled hidden>
-                {rooms.openIds.length ? '전시실 선택' : '오픈한 전시실 없음'}
+              <option value="LOBBY" disabled hidden>
+                {roomName('LOBBY', rooms.names)}
               </option>
               {currentArea.id === 'CORRIDOR' && (
                 <option value="CORRIDOR" disabled>
-                  연결 통로
+                  {roomName('CORRIDOR', rooms.names)}
                 </option>
               )}
               {rooms.ids.map((id) => (

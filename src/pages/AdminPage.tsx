@@ -37,7 +37,7 @@ export default function AdminPage() {
             프로젝트의 관리자 설정 안내 문서에 전체 절차가 정리되어 있습니다.
           </p>
           <a className="admin-button" href="/">
-            데모 전시관으로 돌아가기
+            전시관으로 돌아가기
           </a>
         </section>
       )}

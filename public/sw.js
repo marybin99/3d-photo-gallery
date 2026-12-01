@@ -1,11 +1,12 @@
 const cachePrefix = 'the-room-offline-';
-const cacheName = `${cachePrefix}v2`;
+const cacheName = `${cachePrefix}v7`;
 const scope = new URL(self.registration.scope);
 const offlinePage = new URL('offline.html', scope).href;
 const offlineAssets = [
   offlinePage,
-  new URL('icons/the-room.svg', scope).href,
+  new URL('icons/room-428-192.png', scope).href,
   new URL('favicon.ico', scope).href,
+  new URL('favicon.svg', scope).href,
 ];
 
 self.addEventListener('install', (event) => {

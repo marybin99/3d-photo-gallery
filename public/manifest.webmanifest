@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "THE ROOM · 3D 온라인 사진전",
+  "short_name": "THE ROOM",
+  "description": "3D 전시 공간을 걸으며 작품을 감상하는 온라인 사진전",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9e4db",
+  "theme_color": "#e9e4db",
+  "icons": [
+    {
+      "src": "./icons/the-room-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/the-room-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

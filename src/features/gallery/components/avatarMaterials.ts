@@ -73,6 +73,8 @@ export const plush = {
   eyes: matte('#2e2424', '#887273', .05, 0),
   hatRed: matte('#bb2637', '#f58286', .51, .002),
   hatFur: matte('#fff4e8', '#ffffff', .54, .0025),
+  cap: matte('#181818', '#555555', .4, .0018),
+  capTrim: matte('#101010', '#3b3b3b', .29, .0012),
   shorts: matte('#423838', '#97847f', .31, .0016),
   shortsHem: matte('#4c4141', '#97847f', .3, .0016),
   shoes: matte('#f2d2c0', '#fff0e3', .39, .0014),

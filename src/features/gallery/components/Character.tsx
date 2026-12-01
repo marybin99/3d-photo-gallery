@@ -4,8 +4,8 @@ import { Group, LatheGeometry, MathUtils, QuadraticBezierCurve3, Shape, SphereGe
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DEFAULT_AVATAR, type AvatarChoice, type EyeStyle } from '../avatar';
 import type { CharacterMotion } from '../types';
+import AvatarAccessory from './AvatarAccessory';
 import AvatarHair from './AvatarHair';
-import SantaHat from './SantaHat';
 import { plush, shirtMaterials } from './avatarMaterials';
 
 type Point = [number, number, number];
@@ -151,6 +151,7 @@ export default function Character({
   const blend = useRef(0);
   const shirt = shirtMaterials(avatar.shirtColor);
   const eyes = eyeShapes[avatar.eyes];
+  const hat = avatar.accessory === 'santa-hat' || avatar.accessory === 'cap-and-sunglasses' ? avatar.accessory : undefined;
 
   useFrame(({ clock }, delta) => {
     if (!motion) return;
@@ -190,8 +191,8 @@ export default function Character({
         </mesh>
         <group position={[0, .741, 0]} scale={[1, 1.12, 1]} ref={head} name="avatar-head">
           <PlushShape position={[0, .416, -.026]} size={[.473, .416, .375]} material={plush.skin} geometry={face} />
-          <AvatarHair style={avatar.hair} color={avatar.hairColor} santaHat={avatar.santaHat} />
-          {avatar.santaHat && <SantaHat hair={avatar.hair} />}
+          <AvatarHair style={avatar.hair} color={avatar.hairColor} hat={hat} />
+          <AvatarAccessory accessory={avatar.accessory} hair={avatar.hair} />
           {[-1, 1].map((side) => (
             <group key={side}>
               <PlushShape position={[side * .453, .256, -.067]} size={[.105, .123, .097]} rotation={[0, side * -.22, side * .26]} material={plush.skin} />

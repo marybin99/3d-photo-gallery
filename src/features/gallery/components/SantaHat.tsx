@@ -1,12 +1,8 @@
 import {
   BufferGeometry,
   CatmullRomCurve3,
-  Euler,
   Float32BufferAttribute,
   LatheGeometry,
-  MathUtils,
-  Matrix4,
-  Quaternion,
   SphereGeometry,
   SplineCurve,
   Vector2,
@@ -14,6 +10,7 @@ import {
 } from 'three';
 import type { Hairstyle } from '../avatar';
 import { plush } from './avatarMaterials';
+import { santaHatFit } from './headwearFit';
 
 const brim = new LatheGeometry(
   new SplineCurve([
@@ -90,61 +87,8 @@ function createCap() {
 
 const cap = createCap();
 
-const brimHeights: Partial<Record<Hairstyle, number>> = {
-  classic: .866,
-  curly: .874,
-  mohawk: .879,
-  chestnut: .834,
-  bob: .865,
-  bun: .879,
-  braids: .865,
-};
-
-function hatFit(hair: Hairstyle) {
-  return {
-    position: new Vector3(0, brimHeights[hair] ?? .89, hair === 'bun' ? .049 : .026),
-    rotation: new Euler(.025, 0, hair === 'mohawk' ? .066 : .045),
-    scale: new Vector3(.75, 1, .83),
-  };
-}
-
-export function fitHairUnderSantaHat(geometry: BufferGeometry, hair: Hairstyle, offsetY: number) {
-  const { position, rotation, scale } = hatFit(hair);
-  const hatToHead = new Matrix4().compose(position, new Quaternion().setFromEuler(rotation), scale);
-  const headToHat = hatToHead.clone().invert();
-  const original = geometry.getAttribute('position');
-  const positions = new Float32BufferAttribute(new Float32Array(original.array), 3);
-  const vertex = new Vector3();
-
-  for (let i = 0; i < original.count; i++) {
-    vertex.fromBufferAttribute(original, i);
-    vertex.y += offsetY;
-    vertex.applyMatrix4(headToHat);
-    if (vertex.y <= -.1) continue;
-
-    // Tuck the crown into the space inside the band, with a smooth transition below it.
-    const tuck = MathUtils.smoothstep(vertex.y, -.1, .006);
-    const radius = Math.hypot(vertex.x / .438, vertex.z / .354);
-    const squeeze = MathUtils.lerp(1, 1 / Math.max(1, radius), tuck);
-    vertex.x *= squeeze;
-    vertex.z *= squeeze;
-    if (vertex.y > -.018) {
-      vertex.y = -.018 + .052 * (1 - Math.exp(-(vertex.y + .018) / .052));
-    }
-
-    vertex.applyMatrix4(hatToHead);
-    positions.setXYZ(i, vertex.x, vertex.y - offsetY, vertex.z);
-  }
-
-  const fitted = new BufferGeometry();
-  fitted.setAttribute('position', positions);
-  fitted.setAttribute('normal', geometry.getAttribute('normal'));
-  fitted.setAttribute('uv', geometry.getAttribute('uv'));
-  return fitted;
-}
-
 export default function SantaHat({ hair }: { hair: Hairstyle }) {
-  const { position, rotation, scale } = hatFit(hair);
+  const { position, rotation, scale } = santaHatFit(hair);
   return (
     <group name="santa-hat" position={position} rotation={rotation} scale={scale}>
       <mesh scale={[1, .63, 1]} castShadow>

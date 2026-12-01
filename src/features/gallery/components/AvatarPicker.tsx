@@ -1,21 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
-import { BROW_STYLES, DEFAULT_AVATAR, EYE_STYLES, HAIR_COLORS, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
+import { ACCESSORIES, BROW_STYLES, DEFAULT_AVATAR, EYE_STYLES, HAIR_COLORS, HAIRSTYLES, SHIRT_COLORS, type AvatarChoice } from '../avatar';
 import Character from './Character';
 import './avatarPicker.css';
 
-function PreviewCamera({ santaHat }: { santaHat: boolean }) {
+function PreviewCamera({ headwear }: { headwear: boolean }) {
   const { camera, invalidate } = useThree();
 
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
-    camera.fov = santaHat ? 32 : 29;
-    camera.position.set(0, santaHat ? 1.27 : 1.19, -4.9);
-    camera.lookAt(0, santaHat ? 1.13 : 1.05, 0);
+    camera.fov = headwear ? 32 : 29;
+    camera.position.set(0, headwear ? 1.27 : 1.19, -4.9);
+    camera.lookAt(0, headwear ? 1.13 : 1.05, 0);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, invalidate, santaHat]);
+  }, [camera, invalidate, headwear]);
 
   return null;
 }
@@ -88,7 +88,7 @@ export default function AvatarPicker({
   onCancel?: () => void;
 }) {
   const [choice, setChoice] = useState(initial ?? DEFAULT_AVATAR);
-  const [section, setSection] = useState<'style' | 'face'>('style');
+  const [section, setSection] = useState<'style' | 'face' | 'accessories'>('style');
   const [angle, setAngle] = useState(18);
   const drag = useRef<{ startX: number; startAngle: number } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -115,6 +115,7 @@ export default function AvatarPicker({
           <div className="avatar-picker-sections" role="group" aria-label="꾸미기 항목">
             <button type="button" aria-pressed={section === 'style'} onClick={() => setSection('style')}>헤어·색상</button>
             <button type="button" aria-pressed={section === 'face'} onClick={() => setSection('face')}>눈·눈썹</button>
+            <button type="button" aria-pressed={section === 'accessories'} onClick={() => setSection('accessories')}>액세서리</button>
           </div>
         </header>
         <div
@@ -166,7 +167,7 @@ export default function AvatarPicker({
             frameloop="demand"
             dpr={[1, 1.5]}
           >
-            <PreviewCamera santaHat={choice.santaHat} />
+            <PreviewCamera headwear={choice.accessory === 'santa-hat' || choice.accessory === 'cap-and-sunglasses'} />
             <ambientLight intensity={.45} />
             <hemisphereLight args={['#fff8f6', '#e1b9ac', 1.4]} />
             <directionalLight position={[2.4, 4.1, -4.5]} intensity={2.1} color="#fff8f6" />
@@ -177,16 +178,6 @@ export default function AvatarPicker({
             </group>
           </Canvas>
         </div>
-        <button
-          type="button"
-          className="avatar-hat-toggle"
-          aria-label="산타모자"
-          aria-pressed={choice.santaHat}
-          title="산타모자"
-          onClick={() => setChoice((current) => ({ ...current, santaHat: !current.santaHat }))}
-        >
-          <span className="avatar-hat-icon" aria-hidden="true"><span /></span>
-        </button>
         <form
           className="avatar-options"
           onSubmit={(event) => {
@@ -236,6 +227,16 @@ export default function AvatarPicker({
               selected={choice.brows}
               className="avatar-brow-styles"
               onSelect={(brows) => setChoice((current) => ({ ...current, brows }))}
+            />
+          </div>
+          <div className="avatar-option-panel avatar-option-panel--accessories" inert={section !== 'accessories'} aria-hidden={section !== 'accessories'}>
+            <StyleOptions
+              name="avatar-accessory"
+              legend="액세서리 선택"
+              styles={ACCESSORIES}
+              selected={choice.accessory}
+              className="avatar-accessories"
+              onSelect={(accessory) => setChoice((current) => ({ ...current, accessory }))}
             />
           </div>
           <div className="avatar-picker-actions">

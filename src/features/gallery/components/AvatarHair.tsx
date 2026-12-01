@@ -7,7 +7,7 @@ import {
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { DEFAULT_AVATAR, type HairColor, type Hairstyle } from '../avatar';
 import { hairMaterials } from './avatarMaterials';
-import { fitHairUnderSantaHat } from './SantaHat';
+import { fitHairUnderHat, type HatStyle } from './headwearFit';
 
 type Point = [number, number, number];
 type Lock = {
@@ -477,15 +477,18 @@ function addLock(field: Float32Array, strand: Float32Array, {
   }
 }
 
-const hairGeometry = new Map<Hairstyle, BufferGeometry>();
-const fittedHairGeometry = new Map<Hairstyle, BufferGeometry>();
-const hairOffsetY = -.96;
+const hairGeometry = new Map<string, BufferGeometry>();
+const fittedHairGeometry = new Map<string, BufferGeometry>();
+export const hairOffsetY = -.96;
 
-function geometryFor(style: Hairstyle) {
-  const cached = hairGeometry.get(style);
+export function hairGeometryFor(style: Hairstyle, wearingCap = false) {
+  const baseProfile = styles[style];
+  const coverTemples = wearingCap && Boolean(baseProfile.templeLift);
+  const key = coverTemples ? `${style}:cap` : style;
+  const cached = hairGeometry.get(key);
   if (cached) return cached;
 
-  const profile = styles[style];
+  const profile = coverTemples ? { ...baseProfile, templeLift: 0 } : baseProfile;
   const surface = new MarchingCubes(resolution, hairMaterials[DEFAULT_AVATAR.hairColor], false, false, 72_000);
   surface.isolation = 0;
   fillScalp(surface.field, profile);
@@ -511,24 +514,25 @@ function geometryFor(style: Hairstyle) {
   geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   surface.geometry.dispose();
-  hairGeometry.set(style, geometry);
+  hairGeometry.set(key, geometry);
   return geometry;
 }
 
-function geometryWithHat(style: Hairstyle) {
-  const cached = fittedHairGeometry.get(style);
+function geometryWithHat(style: Hairstyle, hat: HatStyle) {
+  const key = `${style}:${hat}`;
+  const cached = fittedHairGeometry.get(key);
   if (cached) return cached;
 
-  const geometry = fitHairUnderSantaHat(geometryFor(style), style, hairOffsetY);
-  fittedHairGeometry.set(style, geometry);
+  const geometry = fitHairUnderHat(hairGeometryFor(style, hat === 'cap-and-sunglasses'), style, hairOffsetY, hat);
+  fittedHairGeometry.set(key, geometry);
   return geometry;
 }
 
-export default function AvatarHair({ style, color, santaHat }: { style: Hairstyle; color: HairColor; santaHat: boolean }) {
+export default function AvatarHair({ style, color, hat }: { style: Hairstyle; color: HairColor; hat?: HatStyle }) {
   return (
     <group name={style} position={[0, hairOffsetY, 0]}>
       <mesh castShadow>
-        <primitive object={santaHat ? geometryWithHat(style) : geometryFor(style)} attach="geometry" />
+        <primitive object={hat ? geometryWithHat(style, hat) : hairGeometryFor(style)} attach="geometry" />
         <primitive object={hairMaterials[color]} attach="material" />
       </mesh>
       {style === 'braids' && [-1, 1].map((side) => (

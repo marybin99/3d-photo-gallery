@@ -223,7 +223,7 @@ export default function GalleryPage() {
         </Canvas>
         <div className="top-left">
           <div className="brand">
-            THE ROOM
+            ROOM 428
             <small>ONLINE EXHIBITION</small>
           </div>
           {musicTracks.length > 0 && <MusicControls tracks={musicTracks} />}

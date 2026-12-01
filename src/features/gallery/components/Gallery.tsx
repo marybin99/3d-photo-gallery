@@ -729,7 +729,7 @@ export default function Gallery({
         fontSize={0.4}
         color="#625549"
       >
-        THE ROOM
+        ROOM 428
       </Text>
       <Text
         position={[0, 0.01, 6.6]}

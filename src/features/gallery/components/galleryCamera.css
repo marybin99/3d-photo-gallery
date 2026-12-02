@@ -15,7 +15,24 @@
   box-shadow: 0 3px 12px #241a1929;
 }
 
-@media (max-width: 680px), (any-pointer: coarse) {
+@media (max-width: 680px) and (pointer: fine), (max-width: 680px) and (pointer: none) {
+  .gallery-camera-open.text-btn {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .gallery-view > .bottom-left {
+    right: calc(max(12px, env(safe-area-inset-right, 0px)) + 96px);
+  }
+}
+
+@media (min-width: 681px) and (pointer: fine) and (any-pointer: coarse) {
+  .gallery-view > .mobile-controls {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (pointer: coarse) and (hover: none) {
   .top-left {
     --camera-button-width: 88px;
     --camera-row-top: calc(100% + 8px);

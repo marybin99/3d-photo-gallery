@@ -1,12 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, Text } from '@react-three/drei';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Artwork } from '../../artworks/types';
 import ArtworkImage from '../../artworks/components/ArtworkImage';
 import { artworkFrameSize } from '../../artworks/frameSize';
 import YouTubePlayer from '../../youtube/components/YouTubePlayer';
 import ClosedRoomCurtain from './ClosedRoomCurtain';
+import EncorePhotoZone from './EncorePhotoZone';
 import LobbyChristmas from './LobbyChristmas';
 import LobbyHamster from './LobbyHamster';
 import LobbySnow from './LobbySnow';
@@ -795,6 +796,7 @@ export default function Gallery({
       </Text>
       <GuestbookDesk onOpen={onGuestbook} />
       {nearLobby && <LobbyChristmas />}
+      {nearLobby && <Suspense fallback={null}><EncorePhotoZone /></Suspense>}
       <LobbyHamster
         active={nearLobby}
         paused={paused}

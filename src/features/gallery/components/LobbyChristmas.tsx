@@ -12,10 +12,9 @@ type Decoration = { position: Position; color: string; radius: number };
 
 // Both endpoints of every cord are on the same wall segment.
 const wallSpans: [Position, Position][] = [
-  [[-7.55, 4.12, -5.75], [-2.35, 4.12, -5.75]],
   [[2.35, 4.12, -5.75], [7.55, 4.12, -5.75]],
+  [[7.75, 4.12, -5.7], [7.75, 4.12, -1.38]],
   ...([-7.75, 7.75] as const).flatMap((x): [Position, Position][] => [
-    [[x, 4.12, -5.7], [x, 4.12, -1.38]],
     [[x, 4.12, 3.38], [x, 4.12, 9.55]],
   ]),
   [[-7.52, 4.12, 9.74], [-4.5, 4.12, 9.74]],

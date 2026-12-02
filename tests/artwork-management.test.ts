@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 import { createArtworkRepository } from '../src/features/artworks/artworkRepository.ts';
+import { createPublishedArtworkCatalog } from '../src/features/artworks/publishedArtworkCatalog.ts';
 import {
   firstAvailableSlot,
   imageSize,
@@ -189,6 +190,51 @@ test('public catalogue explicitly requests only published works and signs their 
   const urls = await api.imageUrls(rows);
   assert.match(urls.get(oldPath)!, /token=test/);
   assert.equal(JSON.parse(calls[1].body).expiresIn, 3600);
+});
+
+test('visitors only fetch visited rooms and reuse unexpired signed photo URLs', async () => {
+  const roomA = artworks.filter((slot) => slot.zone === 'A');
+  const roomB = artworks.filter((slot) => slot.zone === 'B');
+  const pathB = `${user}/44444444-4444-4444-8444-444444444444.webp`;
+  const { api, calls } = repository((request) => {
+    if (request.url.pathname.includes('/object/sign/')) {
+      const paths: string[] = JSON.parse(request.body).paths;
+      return json(paths.map((path) => ({
+        path,
+        signedURL: `/object/sign/gallery-artworks/${path}?token=${calls.length}`,
+      })));
+    }
+    return json([
+      existing,
+      { ...existing, slot_id: roomA[1].id, is_published: false, image_path: 'draft.webp' },
+      { ...existing, slot_id: roomA[2].id, image_path: 'unused.webp', youtube_url: 'https://youtu.be/dQw4w9WgXcQ' },
+      { ...existing, slot_id: roomB[0].id, image_path: pathB },
+    ]);
+  });
+  const load = createPublishedArtworkCatalog(api);
+
+  assert.deepEqual(load([]), []);
+  assert.equal(calls.length, 0);
+
+  const firstVisit = load(roomA);
+  assert.equal(load(roomA), firstVisit);
+  const initial = await firstVisit;
+  assert.deepEqual(initial.map(({ id }) => id), [existing.slot_id, roomA[2].id]);
+  assert.equal(calls[0].url.searchParams.get('slot_id'), `in.(${roomA.map(({ id }) => id).join(',')})`);
+  assert.equal(calls[0].url.searchParams.get('is_published'), 'eq.true');
+  assert.deepEqual(JSON.parse(calls[1].body).paths, [oldPath]);
+
+  assert.equal(load(roomA), initial);
+  assert.equal(calls.length, 2);
+  const refreshed = await load(roomA, true);
+  assert.equal(refreshed[0].image, initial[0].image);
+  assert.equal(calls.length, 3);
+
+  await load(roomB);
+  assert.equal(calls[3].url.searchParams.get('slot_id'), `in.(${roomB.map(({ id }) => id).join(',')})`);
+  assert.deepEqual(JSON.parse(calls[4].body).paths, [pathB]);
+  assert.equal(load(roomA), refreshed);
+  assert.equal(calls.length, 5);
 });
 
 test('new upload followed by a failed DB insert cleans up only the new image', async () => {

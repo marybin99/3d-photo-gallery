@@ -12,7 +12,8 @@ export default function MusicControls({ tracks }: { tracks: MusicTrack[] }) {
   );
   const track = tracks[index];
 
-  const play = useCallback((player: HTMLAudioElement) => {
+  const play = useCallback((player: HTMLAudioElement, trackSource: string) => {
+    if (player.getAttribute('src') !== trackSource) player.src = trackSource;
     const source = player.src;
     void player.play().catch((reason: unknown) => {
       if (
@@ -27,15 +28,18 @@ export default function MusicControls({ tracks }: { tracks: MusicTrack[] }) {
   }, []);
 
   useEffect(() => {
-    if (enabled && audio.current?.paused) play(audio.current);
-  }, [enabled, play, track.path]);
+    const player = audio.current;
+    if (enabled && player && (player.paused || player.getAttribute('src') !== track.source)) {
+      play(player, track.source);
+    }
+  }, [enabled, play, track.source]);
 
   function toggle() {
     if (!audio.current) return;
     setError('');
     setEnabled(!enabled);
     if (enabled) audio.current.pause();
-    else play(audio.current);
+    else play(audio.current, track.source);
   }
 
   function next() {
@@ -79,7 +83,6 @@ export default function MusicControls({ tracks }: { tracks: MusicTrack[] }) {
       )}
       <audio
         ref={audio}
-        src={track.source}
         preload="none"
         loop={tracks.length === 1}
         onEnded={enabled ? next : undefined}

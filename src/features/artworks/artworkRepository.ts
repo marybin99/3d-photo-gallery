@@ -37,6 +37,7 @@ function databaseError(error: { code?: string; message: string }): Error {
 }
 export function createArtworkRepository(client: SupabaseClient, availableSlots = slots) {
   const bucket = client.storage.from(ARTWORK_BUCKET);
+  const publishedImageUrls = new Map<string, { url: string; expiresAt: number }>();
   let frameFitAvailable = true;
   const removeImage = async (path: string) => {
     const warning =
@@ -49,11 +50,13 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
     }
   };
   return {
-    async list(publishedOnly: boolean): Promise<ArtworkRecord[]> {
+    async list(publishedOnly: boolean, slotIds?: readonly string[]): Promise<ArtworkRecord[]> {
+      if (slotIds?.length === 0) return [];
       const read = (columns: string) => {
-        const query = client.from('artworks').select(columns).order('slot_id');
-        return (publishedOnly ? query.eq('is_published', true) : query)
-          .overrideTypes<ArtworkRecord[], { merge: false }>();
+        let query = client.from('artworks').select(columns).order('slot_id');
+        if (publishedOnly) query = query.eq('is_published', true);
+        if (slotIds) query = query.in('slot_id', slotIds);
+        return query.overrideTypes<ArtworkRecord[], { merge: false }>();
       };
       const result = await read(ARTWORK_COLUMNS);
       if (!result.error) {
@@ -66,24 +69,42 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
       if (legacy.error) throw databaseError(legacy.error);
       return legacy.data ?? [];
     },
-    async imageUrls(records: ArtworkRecord[]): Promise<Map<string, string>> {
-      const paths=records.flatMap(row=>row.image_path?[row.image_path]:[]);
-      if (!paths.length) return new Map();
+    async imageUrls(
+      records: ArtworkRecord[],
+      { reusePublished = false }: { reusePublished?: boolean } = {},
+    ): Promise<Map<string, string>> {
+      const now = Date.now();
+      const paths = new Set(records.flatMap((row) => row.image_path ? [row.image_path] : []));
+      const urls = new Map<string, string>();
+      for (const path of paths) {
+        const cached = reusePublished ? publishedImageUrls.get(path) : undefined;
+        // Leave enough time for a room catalogue to be reused without an expired image URL.
+        if (cached && cached.expiresAt - now > 6 * 60 * 1000) {
+          urls.set(path, cached.url);
+          paths.delete(path);
+        }
+      }
+      if (!paths.size) return urls;
       const { data, error } = await bucket.createSignedUrls(
-        paths,
+        [...paths],
         SIGNED_URL_SECONDS,
       );
       if (error || !data)
         throw new Error(
           '작품 이미지를 불러오지 못했습니다. 사진 접근 권한을 확인해 주세요.',
         );
-      const urls = new Map<string, string>();
       for (const item of data) {
         if (item.error || !item.signedUrl || !item.path)
           throw new Error(
             '일부 사진을 불러오지 못했습니다. Storage 파일을 확인해 주세요.',
           );
         urls.set(item.path, item.signedUrl);
+        if (reusePublished) {
+          publishedImageUrls.set(item.path, {
+            url: item.signedUrl,
+            expiresAt: now + SIGNED_URL_SECONDS * 1000,
+          });
+        }
       }
       return urls;
     },

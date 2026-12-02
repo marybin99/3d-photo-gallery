@@ -3,6 +3,27 @@ import { DEFAULT_PITCH } from './controls.ts'
 export const FOLLOW_DISTANCE = Math.hypot(4.5, 1.8)
 export const CAMERA_LOOK_HEIGHT = 1.6
 export const GALLERY_FOV = 64
+export const PHOTO_MIN_ZOOM = 50
+export const PHOTO_MAX_ZOOM = 120
+
+export function galleryPhotoFrame(width: number, height: number) {
+  const inset = 12
+  const controlsOnRight = width >= 570 && width >= height && height <= 500
+  const controlsWidth = Math.max(216, Math.min(width * .33, 300))
+  const availableWidth = Math.max(1, width - inset * 2 - (controlsOnRight ? controlsWidth + 16 : 0))
+  const availableHeight = Math.max(1, height - inset - (controlsOnRight ? inset : 200))
+  const side = Math.min(availableWidth, availableHeight)
+  return {
+    x: inset + (availableWidth - side) / 2,
+    y: inset + (availableHeight - side) / 2,
+    side,
+  }
+}
+
+export function galleryPhotoFieldOfView(height: number, frameSide: number) {
+  // Give the square viewfinder the same 39° field of view at every screen size.
+  return 2 * Math.atan(Math.tan(39 * Math.PI / 360) * height / frameSide) * 180 / Math.PI
+}
 
 export function lobbyFieldOfView(aspect: number): number {
   // A vertical lens alone crops the sides of the lobby in portrait orientation.

@@ -1,50 +1,53 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { artworks } from './artworkSlots';
 import { supabase } from '../../shared/lib/supabase';
 import { createArtworkRepository } from './artworkRepository';
-import { recordToArtwork } from './artworkModel';
+import { createPublishedArtworkCatalog } from './publishedArtworkCatalog';
 import type { Artwork } from './types';
 
-export function useArtworkCatalog(availableSlots = artworks) {
-  const repository = useMemo(
-    () => (supabase ? createArtworkRepository(supabase) : null),
+type CatalogState = { key: string; items: Artwork[]; loading: boolean; error: string };
+const NO_ARTWORKS: Artwork[] = [];
+
+export function useArtworkCatalog(slots: Artwork[]) {
+  const load = useMemo(
+    () => supabase ? createPublishedArtworkCatalog(createArtworkRepository(supabase)) : null,
     [],
   );
-  const [items, setItems] = useState<Artwork[]>([]);
-  const [loading, setLoading] = useState(!!repository);
-  const [error, setError] = useState('');
+  const key = slots.map((slot) => slot.id).join(',');
+  const [state, setState] = useState<CatalogState | null>(null);
   const request = useRef(0);
-  const reload = useCallback(async () => {
-    if (!repository) return;
+  const read = useCallback(async (refresh: boolean) => {
+    if (!load || !key) return;
     const current = ++request.current;
-    setLoading(true);
-    setError('');
     try {
-      const availableIds=new Set(availableSlots.map(slot=>slot.id));
-      const records = (await repository.list(true)).filter(record=>availableIds.has(record.slot_id));
-      const urls = await repository.imageUrls(records);
-      const next = records.map((record) => {
-        const url = record.image_path ? urls.get(record.image_path) : '';
-        if (record.image_path && !url) throw new Error('사진 주소를 불러오지 못했습니다.');
-        return recordToArtwork(record, url ?? '', availableSlots);
-      });
-      if (current === request.current) setItems(next);
+      const result = load(slots, refresh);
+      if (!Array.isArray(result)) {
+        setState((previous) => ({
+          key,
+          items: previous?.key === key ? previous.items : NO_ARTWORKS,
+          loading: true,
+          error: '',
+        }));
+      }
+      const items = await result;
+      if (current === request.current) setState({ key, items, loading: false, error: '' });
     } catch {
-      if (current === request.current)
-        setError(
-          '전시 작품을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
-        );
-    } finally {
-      if (current === request.current) setLoading(false);
+      if (current === request.current) {
+        setState((previous) => ({
+          key,
+          items: previous?.key === key ? previous.items : NO_ARTWORKS,
+          loading: false,
+          error: '전시 작품을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        }));
+      }
     }
-  }, [repository, availableSlots]);
+  }, [key, load, slots]);
   useEffect(() => {
-    void reload();
-    // Refresh signed URLs before their one-hour expiry, including suspended tabs.
+    if (!load || !key) return;
+    void read(false);
     const refresh = () => {
-      if (document.visibilityState === 'visible') void reload();
+      if (document.visibilityState === 'visible') void read(false);
     };
-    const timer = window.setInterval(() => void reload(), 50 * 60 * 1000);
+    const timer = window.setInterval(refresh, 60 * 1000);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
@@ -53,6 +56,13 @@ export function useArtworkCatalog(availableSlots = artworks) {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [reload]);
-  return { items, loading, error, reload };
+  }, [key, load, read]);
+
+  const current = key && state?.key === key ? state : null;
+  return {
+    items: current?.items ?? NO_ARTWORKS,
+    loading: current?.loading ?? Boolean(load && key),
+    error: current?.error ?? '',
+    reload: () => read(true),
+  };
 }

@@ -8,20 +8,27 @@ export function useMusicTracks(client: SupabaseClient | null) {
   useEffect(() => {
     if (!client) return;
     const repository = createMusicRepository(client);
-    let request = 0;
+    let active = true;
+    let loading = false;
+    let loadedAt = 0;
     const reload = () => {
-      const current = ++request;
+      if (!active || loading || Date.now() - loadedAt < 5 * 60 * 1000) return;
+      loading = true;
       void repository
         .read()
         .then((settings) => {
-          if (request === current) setMusicTracks(repository.tracks(settings));
+          if (active) {
+            loadedAt = Date.now();
+            setMusicTracks(repository.tracks(settings));
+          }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { loading = false; });
     };
-    reload();
+    queueMicrotask(reload);
     window.addEventListener('focus', reload);
     return () => {
-      ++request;
+      active = false;
       window.removeEventListener('focus', reload);
     };
   }, [client]);

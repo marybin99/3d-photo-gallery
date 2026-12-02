@@ -1,5 +1,5 @@
 import type { Area, Barrier, Doorway, GalleryLayout } from './types.ts'
-import { encoreMediaStand, encoreSofa } from './encoreLayout.ts'
+import { encoreMediaStandBarrier, encoreSofa } from './encoreLayout.ts'
 
 // Scene geometry, navigation and minimap share these world coordinates.
 // Leave enough space behind the visitor for the full follow-camera distance.
@@ -44,7 +44,7 @@ function doorwayPosts(doors: Doorway[]): Barrier[] {
     height: 4,
   })))
 }
-const lobbyFurniture = [desk, lobbyTree, encoreSofa, encoreMediaStand]
+const lobbyFurniture = [desk, lobbyTree, encoreSofa, encoreMediaStandBarrier]
 export const obstacles: Barrier[] = [...walls, ...doorwayPosts(doorways), ...lobbyFurniture]
 // Pack rooms along a central corridor. Stable room/slot IDs survive deletion and repacking.
 export function additionalRoomAreas(ids: string[]): Area[] {

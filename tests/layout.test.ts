@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { areaAt, areas, BOOK, canStand, moveAndSlide, SPAWN, walls } from '../src/layout.ts'
-import { artworks } from '../src/data.ts'
+import { areaAt, areas, BOOK, canStand, createGalleryLayout, desk, lobbyTree, moveAndSlide, PLAYER_RADIUS, SPAWN, walls } from '../src/features/gallery/layout.ts'
+import { artworks } from '../src/features/artworks/artworkSlots.ts'
 
 function walkPath(points: [number, number][]) {
   for (let i = 1; i < points.length; i++) {
@@ -59,10 +59,11 @@ test('the guestbook desk is solid and can be approached from the lobby', () => {
   assert.ok(Math.hypot(BOOK.x-BOOK.x,6-BOOK.z)<3.2)
 })
 
-test('each gallery contains its own four works', () => {
+test('each gallery displays four works on each of its three walls', () => {
   for (const zone of ['A','B','C']) {
     const roomWorks = artworks.filter(art=>art.zone===zone)
-    assert.equal(roomWorks.length,4)
+    assert.equal(roomWorks.length,12)
+    for (const wall of ['front','left','right']) assert.equal(roomWorks.filter(art=>art.wall===wall).length,4)
     roomWorks.forEach(art=>assert.equal(areaAt(art.position[0],art.position[2]).id,zone))
   }
 })
@@ -86,11 +87,13 @@ test('diagonal movement slides along walls symmetrically', () => {
 })
 
 test('circle collision permits rounded corner clearance and includes doorway posts', () => {
-  assert.ok(canStand(-1.55,4.95),'Clear the desk corner with a circular body')
-  assert.equal(canStand(-1.56,4.94),false,'Circle must not overlap the desk corner')
+  const deskRight = desk.x + desk.width / 2
+  const deskFront = desk.z + desk.depth / 2
+  assert.ok(canStand(deskRight + .25, deskFront + .25),'Clear the desk corner with a circular body')
+  assert.equal(canStand(deskRight + .24, deskFront + .24),false,'Circle must not overlap the desk corner')
   assert.equal(canStand(-8.5,2.8),false,'Door trim protrudes beyond the wall')
   const deskHit=moveAndSlide(BOOK.x,6,0,-8)
-  assert.ok(deskHit.z>5.04 && deskHit.z<5.06)
+  assert.ok(Math.abs(deskHit.z - (deskFront + PLAYER_RADIUS)) < .01)
   assert.ok(canStand(deskHit.x,deskHit.z))
 })
 
@@ -100,5 +103,36 @@ test('collision-resolved routes can enter and leave every room', () => {
     assert.ok(Math.hypot(result.x-target.x,result.z-target.z)<1e-6)
     const back=moveAndSlide(result.x,result.z,-target.x,1-target.z)
     assert.ok(Math.hypot(back.x,back.z-1)<1e-6)
+  }
+})
+
+test('the lobby tree blocks walking through it and leaves the adjacent room approaches open', () => {
+  for (const rooms of [['A', 'B', 'C'], ['A', 'B', 'C', 'D']]) {
+    const layout = createGalleryLayout(rooms)
+    assert.equal(canStand(lobbyTree.x, lobbyTree.z, undefined, layout), false)
+    const treeApproach = moveAndSlide(lobbyTree.x, 1, 0, -7, undefined, layout)
+    assert.ok(treeApproach.z > lobbyTree.z + lobbyTree.depth / 2)
+    const north = moveAndSlide(1.5, 1, 0, -10, undefined, layout)
+    assert.equal(areaAt(north.x, north.z, layout).id, 'B')
+    const east = moveAndSlide(0, 1, 12, 0, undefined, layout)
+    assert.equal(areaAt(east.x, east.z, layout).id, 'C')
+  }
+})
+
+test('frames face their gallery interior and are supported by solid walls',()=>{
+  assert.equal(new Set(artworks.map(art=>art.id)).size,artworks.length)
+  for(const art of artworks){
+    const room=areas.find(area=>area.id===art.zone)!
+    const [x,,z]=art.position
+    const nx=Math.sin(art.rotation),nz=Math.cos(art.rotation)
+    assert.ok((room.x-x)*nx+(room.z-z)*nz>0,`${art.id} must face inward`)
+    const bx=x-nx*.25,bz=z-nz*.25
+    assert.ok(walls.some(w=>Math.abs(bx-w.x)<=w.width/2+1e-7 && Math.abs(bz-w.z)<=w.depth/2+1e-7),`${art.id} must hang on a wall, not a door`)
+  }
+  for(const art of artworks){
+    for(const other of artworks){
+      if(art.id===other.id || art.zone!==other.zone || art.wall!==other.wall)continue
+      assert.ok(Math.hypot(art.position[0]-other.position[0],art.position[2]-other.position[2])>2.72,'Frames on the same wall must not overlap')
+    }
   }
 })

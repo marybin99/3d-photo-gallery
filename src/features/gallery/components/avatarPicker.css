@@ -1,0 +1,429 @@
+.avatar-picker {
+  --avatar-picker-max-height: calc(100dvh - 32px);
+  width: min(820px, calc(100% - 32px));
+  max-width: none;
+  max-height: var(--avatar-picker-max-height);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: #2e2a36;
+  background: #faf9fb;
+  border: 1px solid #eeecf1;
+  border-radius: 24px;
+  box-shadow: 0 24px 80px #25222b44;
+}
+
+.avatar-picker::backdrop {
+  background: radial-gradient(ellipse at 50% 32%, #686672d9, #34323adf);
+}
+
+.avatar-picker-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'stage header'
+    'stage options';
+  gap: 24px 32px;
+  padding: 24px;
+  max-block-size: calc(var(--avatar-picker-max-height) - 2px);
+}
+
+.avatar-picker-header {
+  grid-area: header;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.avatar-picker-header h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: -.045em;
+}
+
+.avatar-picker-sections {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #eeecf1;
+}
+
+.avatar-picker-sections button {
+  min-height: 34px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #45404e;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+
+.avatar-picker-sections button[aria-pressed='true'] {
+  border-color: #d8d3de;
+  background: #fff;
+  font-weight: 700;
+}
+
+.avatar-stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 370px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  overflow: hidden;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 43%, #f6f3f8, #ded8e8);
+}
+
+.avatar-stage:active {
+  cursor: grabbing;
+}
+
+.avatar-stage:focus-visible {
+  outline: 2px solid #6e607f;
+  outline-offset: 3px;
+}
+
+.avatar-stage-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 4.5%;
+  width: 54%;
+  height: 8%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #5d536a55, transparent 69%);
+}
+
+.avatar-options {
+  --avatar-option-gap: 20px;
+  grid-area: options;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-block-size: 0;
+  gap: var(--avatar-option-gap);
+  padding-bottom: 8px;
+}
+
+.avatar-option-panel {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: start;
+  gap: var(--avatar-option-gap);
+  min-block-size: 0;
+  padding: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 4px;
+  scrollbar-width: thin;
+}
+
+.avatar-option-panel[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.avatar-option-panel--face {
+  gap: min(16px, var(--avatar-option-gap));
+}
+
+.avatar-options fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.avatar-options legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: .9375rem;
+  font-weight: 700;
+}
+
+.avatar-choices {
+  --avatar-choice-gap: 7px;
+  display: grid;
+  gap: var(--avatar-choice-gap);
+}
+
+.avatar-hairstyles,
+.avatar-eye-styles,
+.avatar-brow-styles,
+.avatar-accessories {
+  --avatar-choice-base: calc((100% - (var(--avatar-choice-columns) - 1) * var(--avatar-choice-gap)) / var(--avatar-choice-columns));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--avatar-choice-min), var(--avatar-choice-base))), 1fr));
+}
+
+.avatar-hairstyles {
+  --avatar-choice-columns: 5;
+  --avatar-choice-min: 3.75rem;
+}
+
+.avatar-color-palettes {
+  display: grid;
+  gap: 12px;
+}
+
+.avatar-eye-styles {
+  --avatar-choice-columns: 4;
+  --avatar-choice-min: 3rem;
+}
+
+.avatar-brow-styles {
+  --avatar-choice-columns: 3;
+  --avatar-choice-min: 3.5rem;
+}
+
+.avatar-accessories {
+  --avatar-choice-columns: 3;
+  --avatar-choice-min: 4.5rem;
+}
+
+.avatar-choices label {
+  position: relative;
+  cursor: pointer;
+}
+
+.avatar-choices input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.avatar-choices span,
+.avatar-picker-actions button {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 6px;
+  border: 1px solid #d8d3de;
+  border-radius: 9px;
+  background: #fff;
+  color: #45404e;
+  font-size: .875rem;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+.avatar-choices input:checked + span {
+  border-color: #8a7a9a;
+  background: #efebf3;
+  color: #393042;
+  font-weight: 700;
+}
+
+.avatar-hairstyles span {
+  padding-inline: 3px;
+  font-size: .8125rem;
+  line-height: 1.25;
+}
+
+.avatar-color-swatches span i {
+  width: min(100%, 22px);
+  aspect-ratio: 1;
+  border: 1px solid #29233d26;
+  border-radius: 50%;
+}
+
+.avatar-choices input:focus-visible + span,
+.avatar-picker-sections button:focus-visible,
+.avatar-picker-actions button:focus-visible {
+  outline: 2px solid #6e607f;
+  outline-offset: 2px;
+}
+
+.avatar-picker-actions {
+  grid-area: 2 / 1;
+  display: flex;
+  gap: 8px;
+}
+
+.avatar-picker-actions button {
+  padding-inline: 16px;
+}
+
+.avatar-picker-actions button[type='submit'] {
+  flex: 1;
+  background: #53495f;
+  color: #fff;
+  border-color: #53495f;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .avatar-picker {
+    --avatar-picker-max-height: calc(100dvh - 24px);
+    width: min(420px, calc(100% - 24px));
+    border-radius: 18px;
+  }
+
+  .avatar-picker-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto clamp(150px, 33dvh, 290px) minmax(0, 1fr);
+    grid-template-areas: 'header' 'stage' 'options';
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .avatar-picker-header,
+  .avatar-options {
+    padding: 0;
+  }
+
+  .avatar-stage {
+    min-height: 0;
+  }
+
+  .avatar-options {
+    --avatar-option-gap: 14px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 640px) and (max-height: 720px) {
+  .avatar-picker-layout {
+    grid-template-rows: auto min(26dvh, 190px) minmax(0, 1fr);
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .avatar-options {
+    --avatar-option-gap: 10px;
+  }
+
+  .avatar-color-palettes {
+    gap: 8px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .avatar-picker {
+    --avatar-picker-max-height: calc(100dvh - 16px);
+    width: min(840px, calc(100% - 28px));
+    border-radius: 18px;
+  }
+
+  .avatar-picker-layout {
+    min-height: min(372px, calc(100dvh - 26px));
+    grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'stage header'
+      'stage options';
+    gap: clamp(7px, 3dvh, 14px) 16px;
+    padding: clamp(8px, 4dvh, 18px);
+  }
+
+  .avatar-picker-header,
+  .avatar-options {
+    padding: 0;
+  }
+
+  .avatar-picker-header h1 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .avatar-picker-sections button {
+    min-height: clamp(24px, 8dvh, 34px);
+    padding-inline: 6px;
+  }
+
+  .avatar-stage {
+    min-height: 0;
+    border-radius: 13px;
+  }
+
+  .avatar-options {
+    --avatar-option-gap: clamp(5px, 2dvh, 10px);
+  }
+
+  .avatar-options legend {
+    margin-bottom: 4px;
+    font-size: .875rem;
+  }
+
+  .avatar-choices {
+    --avatar-choice-gap: 5px;
+  }
+
+  .avatar-choices span,
+  .avatar-picker-actions button {
+    min-height: clamp(30px, 12dvh, 44px);
+    padding: 4px;
+  }
+
+  .avatar-hairstyles span {
+    padding-inline: 2px;
+  }
+
+  .avatar-color-palettes {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+    gap: 10px;
+  }
+
+  .avatar-color-swatches {
+    gap: 3px;
+  }
+
+  .avatar-color-swatches span {
+    padding-inline: 2px;
+  }
+
+  .avatar-color-swatches span i {
+    width: min(100%, clamp(15px, 5.6dvh, 22px));
+  }
+
+  .avatar-picker-actions button {
+    padding-inline: 12px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 280px) {
+  .avatar-picker-layout {
+    row-gap: 6px;
+    padding-block: 8px;
+  }
+
+  .avatar-options {
+    --avatar-option-gap: 4px;
+  }
+
+  .avatar-choices {
+    --avatar-choice-gap: 4px;
+  }
+
+  .avatar-options legend {
+    margin-bottom: 2px;
+  }
+
+  .avatar-options legend,
+  .avatar-choices span,
+  .avatar-picker-actions button {
+    line-height: 1.2;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 235px) {
+  .avatar-color-palettes {
+    gap: 6px;
+  }
+
+  .avatar-picker-actions button {
+    padding-inline: 5px;
+    white-space: nowrap;
+  }
+
+  .avatar-picker-actions button[type='submit'] {
+    font-size: .875rem;
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "ROOM 428",
+  "short_name": "ROOM 428",
+  "description": "3D 전시 공간을 걸으며 작품을 감상하는 온라인 사진전",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9e4db",
+  "theme_color": "#e9e4db",
+  "icons": [
+    {
+      "src": "./icons/room-428-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/room-428-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/room-428-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

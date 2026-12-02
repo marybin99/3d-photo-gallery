@@ -33,6 +33,7 @@ import { companionViewObstacles } from '../companionInteraction';
 import { HAMSTER_COLLISION_SIZE, HAMSTER_PATCH, HAMSTER_START } from '../hamsterRoam';
 import type { PetTarget } from './usePetInteraction';
 import { updateCharacterMotion } from '../locomotion';
+import type { PhotoPose } from '../photoPoses';
 import type { Barrier, CharacterMotion, GalleryLayout, MovementInput, Pose } from '../types';
 import {
   bindMouseLook,
@@ -45,6 +46,8 @@ import {
   FOLLOW_DISTANCE,
   CAMERA_LOOK_HEIGHT,
   GALLERY_FOV,
+  galleryPhotoFieldOfView,
+  galleryPhotoFrame,
   lobbyFieldOfView,
 } from '../camera';
 
@@ -228,6 +231,8 @@ function Player({
   onPose,
   mobileInput,
   paused,
+  photoPose,
+  photoZoom,
   layout,
   foxBody,
   hamsterBody,
@@ -237,6 +242,8 @@ function Player({
   onPose: (p: Pose) => void;
   mobileInput: React.RefObject<MovementInput>;
   paused: boolean;
+  photoPose: PhotoPose | null;
+  photoZoom: number;
   layout: GalleryLayout;
   foxBody: React.RefObject<Barrier>;
   hamsterBody: React.RefObject<Barrier>;
@@ -252,6 +259,10 @@ function Player({
   const cameraReady = useRef(false);
   const { camera, gl, events, size } = useThree();
   const lobbyFov = lobbyFieldOfView(size.width / Math.max(1, size.height));
+  const photoFrame = useMemo(
+    () => galleryPhotoFrame(size.width, size.height),
+    [size.width, size.height],
+  );
   const lookSurface =
     events.connected instanceof HTMLElement
       ? events.connected
@@ -312,6 +323,17 @@ function Player({
       ),
     [layout],
   );
+  const clearCameraDistance = (maxDistance: number) => {
+    let distance = maxDistance;
+    for (const box of cameraWalls) {
+      if (ray.intersectBox(box, hit))
+        distance = Math.min(
+          distance,
+          Math.max(0.15, ray.origin.distanceTo(hit) - 0.15),
+        );
+    }
+    return distance;
+  };
   useFrame((_, delta) => {
     const p = pose.current;
     if (!p) return;
@@ -321,9 +343,26 @@ function Player({
         lobbyFov > GALLERY_FOV && areaAt(p.x, p.z, layout).id === 'LOBBY'
           ? lobbyFov
           : GALLERY_FOV;
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
+      if (photoPose && size.width > 0 && size.height > 0) {
+        const photoFov = galleryPhotoFieldOfView(size.height, photoFrame.side);
+        const { width, height } = size;
+        const offsetX = width / 2 - photoFrame.x - photoFrame.side / 2;
+        // Keep the character’s feet near the lower edge as the lens zooms out.
+        const floorOffset = (.04 + .36 * (1 - photoZoom)) * photoFrame.side;
+        const offsetY = height / 2 - photoFrame.y - photoFrame.side / 2 - floorOffset;
+        const view = camera.view;
+        if (camera.fov !== photoFov || camera.zoom !== photoZoom || !view?.enabled ||
+            view.fullWidth !== width || view.fullHeight !== height ||
+            view.offsetX !== offsetX || view.offsetY !== offsetY) {
+          camera.fov = photoFov;
+          camera.zoom = photoZoom;
+          camera.setViewOffset(width, height, offsetX, offsetY, width, height);
+        }
+      } else if (Math.abs(camera.fov - targetFov) > 0.05 || camera.zoom !== 1 || camera.view?.enabled) {
         camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 8, d);
-        camera.updateProjectionMatrix();
+        camera.zoom = 1;
+        if (camera.view?.enabled) camera.clearViewOffset();
+        else camera.updateProjectionMatrix();
       }
     }
     const keyState = keys.current;
@@ -379,6 +418,24 @@ function Player({
     p.x = next.x;
     p.z = next.z;
     if (body.current) body.current.position.set(p.x, 0, p.z);
+    if (photoPose) {
+      lookAt.set(p.x, .86, p.z);
+      ray.origin.copy(lookAt);
+      let bestDistance = 0;
+      // Turn to a clear side of the character when a wall blocks the view.
+      for (const offset of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+        const yaw = p.yaw + offset;
+        ray.direction.set(Math.sin(yaw), .13, Math.cos(yaw)).normalize();
+        const distance = clearCameraDistance(3.65);
+        if (distance > bestDistance) {
+          bestDistance = distance;
+          camera.position.copy(lookAt).addScaledVector(ray.direction, distance);
+        }
+        if (distance === 3.65) break;
+      }
+      camera.lookAt(lookAt);
+      return;
+    }
     const view = orbit.current;
     view.yaw = resetCamera
       ? p.yaw
@@ -394,14 +451,7 @@ function Player({
     lookAt.set(p.x, CAMERA_LOOK_HEIGHT, p.z);
     ray.origin.copy(lookAt);
     ray.direction.copy(target).sub(lookAt).normalize();
-    let distance = target.distanceTo(lookAt);
-    for (const box of cameraWalls) {
-      if (ray.intersectBox(box, hit))
-        distance = Math.min(
-          distance,
-          Math.max(0.15, lookAt.distanceTo(hit) - 0.15),
-        );
-    }
+    const distance = clearCameraDistance(target.distanceTo(lookAt));
     const zoomedDistance = Math.min(distance, FOLLOW_DISTANCE * zoom.current);
     view.distance = resetCamera
       ? zoomedDistance
@@ -420,10 +470,10 @@ function Player({
         onPose(lastPublishedPose.current);
       }
     }
-  });
+  }, -1);
   return (
     <group ref={body} position={[SPAWN.x, 0, SPAWN.z]} scale={0.9}>
-      <Character avatar={avatar} motion={motion} />
+      <Character avatar={avatar} motion={motion} photoPose={photoPose} />
     </group>
   );
 }
@@ -579,6 +629,8 @@ export default function Gallery({
   onPose,
   mobileInput,
   paused,
+  photoPose,
+  photoZoom,
   videoRoomId,
   videoPositions,
   layout,
@@ -597,6 +649,8 @@ export default function Gallery({
   onPose: (p: Pose) => void;
   mobileInput: React.RefObject<MovementInput>;
   paused: boolean;
+  photoPose: PhotoPose | null;
+  photoZoom: number;
   videoRoomId: string | null;
   videoPositions: Map<string, number>;
   layout: GalleryLayout;
@@ -764,6 +818,8 @@ export default function Gallery({
         onPose={onPose}
         mobileInput={mobileInput}
         paused={paused}
+        photoPose={photoPose}
+        photoZoom={photoZoom}
         layout={layout}
         foxBody={foxBody}
         hamsterBody={hamsterBody}

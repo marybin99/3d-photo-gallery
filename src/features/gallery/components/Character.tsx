@@ -1,9 +1,10 @@
 import { useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Group, LatheGeometry, MathUtils, QuadraticBezierCurve3, Shape, SphereGeometry, SplineCurve, TubeGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import { Euler, Group, LatheGeometry, MathUtils, QuadraticBezierCurve3, Quaternion, Shape, SphereGeometry, SplineCurve, TubeGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial, type QuaternionTuple } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DEFAULT_AVATAR, type AvatarChoice, type EyeStyle } from '../avatar';
 import type { CharacterMotion } from '../types';
+import { photoPoses, type PhotoPose } from '../photoPoses';
 import AvatarAccessory from './AvatarAccessory';
 import AvatarHair from './AvatarHair';
 import { plush, shirtMaterials } from './avatarMaterials';
@@ -88,6 +89,21 @@ const hood = sculpt(new SphereGeometry(1, 36, 24), (x, y, z) => [
 const hems = new RoundedBoxGeometry(2, 2, 2, 4, .46);
 const shoes = new RoundedBoxGeometry(2, 2, 2, 5, .81);
 const eye = new RoundedBoxGeometry(2, 2, 2, 4, .9);
+const raisedArmReach = 3.35;
+function uprightHandRotation(pose: Exclude<PhotoPose, 'pockets'>): QuaternionTuple {
+  const [pitch, roll] = photoPoses[pose].rightArm;
+  return new Quaternion().setFromEuler(new Euler(pitch, 0, roll)).invert().toArray();
+}
+
+type VisibleHand = Exclude<(typeof photoPoses)[PhotoPose]['hand'], 'pockets'>;
+
+const handRotations: Record<VisibleHand, QuaternionTuple> = {
+  fist: [0, 0, 0, 1],
+  thumb: uprightHandRotation('thumbs-up'),
+  peace: uprightHandRotation('peace'),
+  heart: uprightHandRotation('cheek-heart'),
+};
+
 const smileEye = new TubeGeometry(new QuadraticBezierCurve3(
   new Vector3(-.039, -.01, 0),
   new Vector3(0, .045, -.007),
@@ -134,12 +150,52 @@ function PlushShape({
   );
 }
 
+function CheekHeartHand() {
+  return (
+    <>
+      <PlushShape position={[.033, .055, .003]} size={[.068, .101, .057]} rotation={[0, 0, -.24]} material={plush.skin} />
+      <PlushShape position={[-.048, .017, -.008]} size={[.091, .034, .036]} rotation={[0, 0, -.12]} material={plush.skin} />
+      {[
+        [0, 0, -.022],
+        [.007, -.033, .002],
+        [.019, -.064, .021],
+      ].map(([x, y, z]) => (
+        <group key={y} position={[x, y, z]}>
+          <PlushShape position={[.05, .133, 0]} size={[.036, .071, .031]} rotation={[0, 0, .27]} material={plush.skin} />
+          <PlushShape position={[.008, .176, -.004]} size={[.059, .027, .029]} rotation={[0, 0, .19]} material={plush.skin} />
+          <PlushShape position={[-.038, .154, -.008]} size={[.028, .036, .028]} rotation={[0, 0, -.54]} material={plush.skin} />
+        </group>
+      ))}
+    </>
+  );
+}
+
+function HandsInPantsPockets({ fabric }: { fabric: MeshStandardMaterial }) {
+  return (
+    <group name="hands-in-pocket">
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <PlushShape position={[side * .283, .525, .013]} size={[.11, .166, .121]}
+            rotation={[.07, 0, side * .43]} material={fabric} geometry={sleeve} />
+          <group position={[side * .306, .334, -.054]} rotation={[.53, 0, side * -.35]}>
+            <PlushShape position={[0, .015, 0]} size={[.097, .124, .107]} material={fabric} geometry={sleeve} />
+            <PlushShape position={[0, -.094, 0]} size={[.081, .034, .083]} material={fabric} geometry={shoes} />
+            <PlushShape position={[0, -.126, .005]} size={[.045, .034, .045]} material={plush.skin} />
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export default function Character({
   motion,
   avatar = DEFAULT_AVATAR,
+  photoPose = null,
 }: {
   motion?: RefObject<CharacterMotion>;
   avatar?: AvatarChoice;
+  photoPose?: PhotoPose | null;
 }) {
   const heading = useRef<Group>(null);
   const rig = useRef<Group>(null);
@@ -152,22 +208,39 @@ export default function Character({
   const shirt = shirtMaterials(avatar.shirtColor);
   const eyes = eyeShapes[avatar.eyes];
   const hat = avatar.accessory === 'santa-hat' || avatar.accessory === 'cap-and-sunglasses' ? avatar.accessory : undefined;
+  const portrait = photoPose && photoPoses[photoPose];
+  const handsInPocket = portrait && portrait.hand === 'pockets';
+  const armPose = portrait && portrait.hand !== 'pockets' ? portrait : null;
+  const raisedFist = armPose && armPose.hand === 'fist';
+  const rightShoulder: Point = armPose ? [...armPose.rightShoulder] : [.206, .657, .024];
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     if (!motion) return;
     const { facing, speed, distance } = motion.current;
-    if (heading.current) heading.current.rotation.y = facing;
-    blend.current = MathUtils.damp(blend.current, Math.min(1, speed / 3.6), 12, Math.min(delta, .06));
+    if (heading.current) {
+      const player = heading.current.parent;
+      heading.current.rotation.y = portrait && player
+        ? Math.atan2(player.position.x - camera.position.x, player.position.z - camera.position.z) +
+          (portrait.fromBack ? Math.PI : 0)
+        : facing;
+    }
+    blend.current = portrait ? 0 : MathUtils.damp(blend.current, Math.min(1, speed / 3.6), 12, Math.min(delta, .06));
     const weight = blend.current;
     const phase = distance * Math.PI;
     const swing = Math.sin(phase) * .48 * weight;
-    if (leftLeg.current) leftLeg.current.rotation.x = swing;
-    if (rightLeg.current) rightLeg.current.rotation.x = -swing;
-    if (leftArm.current) leftArm.current.rotation.x = -swing * .8;
-    if (rightArm.current) rightArm.current.rotation.x = swing * .8;
+    if (leftLeg.current) leftLeg.current.rotation.set(swing, 0, portrait ? -portrait.legSpread : 0);
+    if (rightLeg.current) rightLeg.current.rotation.set(-swing, 0, portrait ? portrait.legSpread : 0);
+    if (leftArm.current) {
+      leftArm.current.rotation.x = armPose ? armPose.leftArm[0] : -swing * .8;
+      leftArm.current.rotation.z = armPose ? armPose.leftArm[1] : -.42;
+    }
+    if (rightArm.current) {
+      rightArm.current.rotation.x = armPose ? armPose.rightArm[0] : swing * .8;
+      rightArm.current.rotation.z = armPose ? armPose.rightArm[1] : .42;
+    }
     if (rig.current) {
       rig.current.position.y = (1 - Math.cos(phase * 2)) * .025 * weight
-        + Math.sin(clock.elapsedTime * 1.8) * .005 * (1 - weight);
+        + (portrait ? 0 : Math.sin(clock.elapsedTime * 1.8) * .005 * (1 - weight));
       rig.current.rotation.z = Math.sin(phase) * .023 * weight;
       rig.current.rotation.x = .035 * weight;
     }
@@ -224,19 +297,54 @@ export default function Character({
             </group>
           ))}
         </group>
+        {handsInPocket && <HandsInPantsPockets fabric={shirt.fabric} />}
         {[-1, 1].map((side) => (
           <group key={side}>
-            <group ref={side < 0 ? leftLeg : rightLeg} position={[side * .144, .301, .012]}>
+            <group ref={side < 0 ? leftLeg : rightLeg} position={[side * (raisedFist ? .172 : .144), .301, .012]}>
               <PlushShape position={[0, -.079, .007]} size={[.147, .084, .158]} material={plush.shorts} geometry={hems} />
               <PlushShape position={[0, -.147, .005]} size={[.147, .025, .158]} material={plush.shortsHem} geometry={hems} />
+              {handsInPocket && (
+                <PlushShape position={[side * .106, -.077, -.129]} size={[.017, .046, .016]}
+                  rotation={[0, 0, side * -.61]} material={plush.shortsHem} />
+              )}
               <PlushShape position={[side * .006, -.23, -.053]} size={[.148, .071, .174]} material={plush.shoes} geometry={shoes} />
             </group>
-            <group ref={side < 0 ? leftArm : rightArm} position={[side * .206, .657, .024]} rotation={[0, 0, side * .42]}>
+            {!handsInPocket && <group
+              ref={side < 0 ? leftArm : rightArm}
+              position={side > 0 ? rightShoulder : [-.206, .657, .024]}
+              rotation={[0, 0, side * .42]}
+              scale={side > 0 && raisedFist ? [1, raisedArmReach, 1] : 1}
+            >
               <PlushShape position={[0, -.154, 0]} size={[.117, .198, .151]} material={shirt.fabric} geometry={sleeve} />
               <PlushShape position={[0, -.31, -.002]} size={[.111, .043, .133]} material={shirt.fabric} geometry={shoes} />
-              <PlushShape position={[0, -.365, -.021]} size={[.083, .073, .083]} material={plush.skin} />
-              <PlushShape position={[-side * .043, -.361, -.071]} size={[.032, .043, .038]} material={plush.skin} />
-            </group>
+              {side > 0 && armPose ? (
+                <group
+                  name="photo-hand"
+                  position={[0, -.365, -.021]}
+                  quaternion={handRotations[armPose.hand]}
+                  scale={raisedFist ? [1, 1 / raisedArmReach, 1] : 1}
+                >
+                  {armPose.hand === 'heart' ? <CheekHeartHand /> : (
+                    <PlushShape position={[0, 0, 0]} size={[.091, .073, .078]} material={plush.skin} geometry={eye} />
+                  )}
+                  {armPose.hand === 'thumb' && (
+                    <PlushShape position={[-.055, .081, -.006]} size={[.036, .073, .039]} rotation={[0, 0, .15]} material={plush.skin} />
+                  )}
+                  {armPose.hand === 'fist' && (
+                    <PlushShape position={[-.056, .004, -.054]} size={[.045, .032, .035]} rotation={[0, 0, -.25]} material={plush.skin} />
+                  )}
+                  {armPose.hand === 'peace' && [-1, 1].map((finger) => (
+                    <PlushShape key={finger} position={[finger * .053, .106, -.014]} size={[.032, .092, .035]}
+                      rotation={[0, 0, -finger * .33]} material={plush.skin} />
+                  ))}
+                </group>
+              ) : (
+                <>
+                  <PlushShape position={[0, -.365, -.021]} size={[.083, .073, .083]} material={plush.skin} />
+                  <PlushShape position={[-side * .043, -.361, -.071]} size={[.032, .043, .038]} material={plush.skin} />
+                </>
+              )}
+            </group>}
             <PlushShape position={[side * .081, .629, -.194]} size={[.01, .087, .014]} rotation={[-.2, 0, side * .105]} material={shirt.cords} />
             <PlushShape position={[side * .088, .552, -.219]} size={[.015, .019, .014]} material={shirt.cords} />
           </group>

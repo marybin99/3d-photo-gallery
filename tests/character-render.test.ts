@@ -10,10 +10,11 @@ import { act, createElement } from 'react'
 import { createRoot, extend } from '@react-three/fiber'
 import * as THREE from 'three'
 import { updateCharacterMotion } from '../src/features/gallery/locomotion.ts'
+import type { PhotoPose } from '../src/features/gallery/photoPoses.ts'
 
 // Real React Three Fiber scene graph and frame subscriptions; no GPU required.
 // The stub replaces only WebGL drawing, not Three objects or React rendering.
-test('rendered character turns its entire model left, right and backwards across rerenders', async () => {
+test('rendered character turns its entire model left, right and backwards across rerenders', async (t) => {
   const directory=await mkdtemp(join(tmpdir(),'gallery-character-'))
   const require=createRequire(import.meta.url)
   const output=join(directory,'Character.mjs')
@@ -53,6 +54,22 @@ test('rendered character turns its entire model left, right and backwards across
       assert.ok((facing.x*dx+facing.z*dz)/Math.hypot(dx,dz)>.99999)
       assert.ok(model.getObjectByName('character-gait')!.children.length>4,'All limbs and head rotate inside the heading root')
     }
+
+    await t.test('both raised-fist poses restore their hand orientation after other gestures', async () => {
+      async function handFor(photoPose: PhotoPose) {
+        await act(async () => { root.render(createElement(Character, { motion, photoPose })) })
+        return state.scene.getObjectByName('photo-hand')!.quaternion.clone()
+      }
+
+      const fist = await handFor('fist-front')
+      assert.ok(fist.equals(new THREE.Quaternion()))
+      for (const gesture of ['thumbs-up', 'peace', 'cheek-heart'] as const) {
+        for (const pose of ['fist-front', 'fist-back'] as const) {
+          assert.ok(!(await handFor(gesture)).equals(fist))
+          assert.ok((await handFor(pose)).equals(fist), `${pose} retained the ${gesture} rotation`)
+        }
+      }
+    })
   } finally {
     await act(async()=>{root.unmount()})
     ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT=previousAct

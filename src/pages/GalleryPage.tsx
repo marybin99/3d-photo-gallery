@@ -4,6 +4,12 @@ import Gallery from '../features/gallery/components/Gallery';
 import AvatarPicker from '../features/gallery/components/AvatarPicker';
 import { loadAvatar, saveAvatar, type AvatarChoice } from '../features/gallery/avatar';
 import { followCameraPosition, GALLERY_FOV } from '../features/gallery/camera';
+import GalleryCamera, {
+  CameraIcon,
+  GalleryPhotoCapture,
+  type CapturePhoto,
+} from '../features/gallery/components/GalleryCamera';
+import type { PhotoPose } from '../features/gallery/photoPoses';
 import { artworkSlots } from '../features/artworks/artworkSlots';
 import type { Artwork } from '../features/artworks/types';
 import {
@@ -92,6 +98,10 @@ export default function GalleryPage() {
     );
   }, [openSlots]);
   const [showControls, setShowControls] = useState(false);
+  const [photoPose, setPhotoPose] = useState<PhotoPose | null>(null);
+  const [photoZoomPercent, setPhotoZoomPercent] = useState(100);
+  const cameraOpen = photoPose !== null;
+  const capturePhoto = useRef<CapturePhoto | null>(null);
   const galleryView = useRef<HTMLDivElement>(null);
   const closeGuide = () => {
     setShowControls(false);
@@ -127,7 +137,7 @@ export default function GalleryPage() {
     }
   };
   const snowToggleLabel = snowEnabled ? '눈 효과 끄기' : '눈 효과 켜기';
-  const paused = choosingAvatar || selected !== null || guestbook;
+  const paused = choosingAvatar || selected !== null || guestbook || cameraOpen;
   const currentArea = areaAt(pose.x, pose.z, layout);
   const currentOpenRoomId = rooms.openIds.includes(currentArea.id)
     ? currentArea.id
@@ -162,7 +172,7 @@ export default function GalleryPage() {
   useEffect(() => {
     mobileInput.current = { forward: 0, right: 0 };
     const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !choosingAvatar) {
+      if (event.key === 'Escape' && !choosingAvatar && !cameraOpen) {
         setSelected(null);
         setGuestbook(false);
         setShowControls(false);
@@ -171,7 +181,7 @@ export default function GalleryPage() {
     };
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
-  }, [choosingAvatar, paused]);
+  }, [choosingAvatar, paused, cameraOpen]);
   const reset = () => {
     poseRef.current = { ...SPAWN };
     setPose({ ...SPAWN });
@@ -187,6 +197,7 @@ export default function GalleryPage() {
     <main>
       <div
         className="gallery-view"
+        data-camera-open={cameraOpen}
         data-expanded-wing={rooms.ids.length > 3}
         ref={galleryView}
         tabIndex={-1}
@@ -216,9 +227,12 @@ export default function GalleryPage() {
               onPose={setPose}
               mobileInput={mobileInput}
               paused={paused}
+              photoPose={photoPose}
+              photoZoom={photoZoomPercent / 100}
               videoRoomId={paused ? null : currentOpenRoomId}
               videoPositions={videoPositions}
             />
+            <GalleryPhotoCapture capture={capturePhoto} />
           </Suspense>
         </Canvas>
         <div className="top-left">
@@ -254,6 +268,19 @@ export default function GalleryPage() {
                 </>
               )}
             </svg>
+          </button>
+          <button
+            type="button"
+            className="gallery-camera-open text-btn"
+            aria-haspopup="dialog"
+            disabled={paused}
+            onClick={() => {
+              setShowControls(false);
+              setPhotoZoomPercent(100);
+              setPhotoPose('fist-front');
+            }}
+          >
+            <CameraIcon /> 카메라
           </button>
         </div>
         {(rooms.loading ||
@@ -404,6 +431,19 @@ export default function GalleryPage() {
           </div>
         )}
         {guestbook && <Guestbook onClose={() => setGuestbook(false)} />}
+        {photoPose && (
+          <GalleryCamera
+            pose={photoPose}
+            onPose={setPhotoPose}
+            zoomPercent={photoZoomPercent}
+            onZoomPercent={setPhotoZoomPercent}
+            capture={capturePhoto}
+            onClose={() => {
+              setPhotoPose(null);
+              galleryView.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
       </div>
       {editingAvatar && (
         <AvatarPicker

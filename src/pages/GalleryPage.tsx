@@ -65,9 +65,17 @@ export default function GalleryPage() {
     () => slots.filter((slot) => openKey.split(',').includes(slot.zone)),
     [slots, openKey],
   );
-  const catalog = useArtworkCatalog(openSlots);
   const [pose, setPose] = useState<Pose>({ ...SPAWN });
   const poseRef = useRef<Pose>({ ...SPAWN });
+  const currentArea = areaAt(pose.x, pose.z, layout);
+  const currentOpenRoomId = rooms.openIds.includes(currentArea.id)
+    ? currentArea.id
+    : null;
+  const currentRoomSlots = useMemo(
+    () => openSlots.filter((slot) => slot.zone === currentOpenRoomId),
+    [openSlots, currentOpenRoomId],
+  );
+  const catalog = useArtworkCatalog(currentRoomSlots);
   const previousLayout = useRef(layout);
   useEffect(() => {
     const next = reconcileGalleryPose(
@@ -83,7 +91,7 @@ export default function GalleryPage() {
   }, [layout]);
   const mobileInput = useRef({ forward: 0, right: 0 });
   const videoPositions = useRef(new Map<string, number>()).current;
-  const musicTracks = useMusicTracks(supabase);
+  const musicTracks = useMusicTracks(avatar ? supabase : null);
   const [selected, setSelected] = useState<Artwork | null>(null);
   const [guestbook, setGuestbook] = useState(false);
   const selectArtwork = useCallback(
@@ -138,10 +146,6 @@ export default function GalleryPage() {
   };
   const snowToggleLabel = snowEnabled ? '눈 효과 끄기' : '눈 효과 켜기';
   const paused = choosingAvatar || selected !== null || guestbook || cameraOpen;
-  const currentArea = areaAt(pose.x, pose.z, layout);
-  const currentOpenRoomId = rooms.openIds.includes(currentArea.id)
-    ? currentArea.id
-    : null;
   const nearBook = Math.hypot(pose.x - BOOK.x, pose.z - BOOK.z) < 3.2;
   useEffect(() => {
     const interact = (event: KeyboardEvent) => {
@@ -287,7 +291,8 @@ export default function GalleryPage() {
           rooms.error ||
           catalog.loading ||
           catalog.error ||
-          catalog.items.length === 0) && (
+          (currentOpenRoomId && catalog.items.length === 0) ||
+          rooms.openIds.length === 0) && (
           <div
             className="catalog-status"
             role={rooms.error || catalog.error ? 'alert' : 'status'}
@@ -420,7 +425,7 @@ export default function GalleryPage() {
                   positions={videoPositions}
                 />
               ) : (
-                <img src={selected.image} alt={selected.title || '제목 없는 작품'} />
+                <img src={selected.image} crossOrigin="anonymous" alt={selected.title || '제목 없는 작품'} />
               )}
               <span className="eyebrow">
                 ARTWORK {selected.id} / {roomName(selected.zone, rooms.names)}

@@ -1,4 +1,5 @@
 import type { Area, Barrier, Doorway, GalleryLayout } from './types.ts'
+import { encoreMediaStand, encoreSofa } from './encoreLayout.ts'
 
 // Scene geometry, navigation and minimap share these world coordinates.
 // Leave enough space behind the visitor for the full follow-camera distance.
@@ -43,7 +44,8 @@ function doorwayPosts(doors: Doorway[]): Barrier[] {
     height: 4,
   })))
 }
-export const obstacles: Barrier[] = [...walls, ...doorwayPosts(doorways), desk, lobbyTree]
+const lobbyFurniture = [desk, lobbyTree, encoreSofa, encoreMediaStand]
+export const obstacles: Barrier[] = [...walls, ...doorwayPosts(doorways), ...lobbyFurniture]
 // Pack rooms along a central corridor. Stable room/slot IDs survive deletion and repacking.
 export function additionalRoomAreas(ids: string[]): Area[] {
   return [...new Set(ids)].filter(id=>/^[D-Z]$/.test(id)).sort().map((id,index)=>({
@@ -91,7 +93,7 @@ export function createGalleryLayout(ids: string[], closedIds: string[]=[]): Gall
       rotation:area.x<0?Math.PI/2:-Math.PI/2,zone:area.id,returnZone:'CORRIDOR'})),
   ]
   return withRoomAccess({areas:[...areas,corridor,...extraAreas],walls:uniqueWalls,
-    obstacles:[...uniqueWalls,...doorwayPosts(nextDoors),desk,lobbyTree],doorways:nextDoors,closedRoomIds:[]},closedIds)
+    obstacles:[...uniqueWalls,...doorwayPosts(nextDoors),...lobbyFurniture],doorways:nextDoors,closedRoomIds:[]},closedIds)
 }
 export const defaultLayout: GalleryLayout = {areas,walls,obstacles,doorways,closedRoomIds:[]}
 export const PLAYER_RADIUS = .35

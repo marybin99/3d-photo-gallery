@@ -67,3 +67,39 @@ test('room rename reports a conflict instead of overwriting a newer name',async(
   })
   await assert.rejects(()=>createRoomRepository(client).rename({id:'A',name:'A 전시실',is_open:true,updated_at:'old'},'새 이름'),/다른 곳에서/)
 })
+
+test('room reads share requests, expire after five minutes, and invalidate after a write', async (t) => {
+  let clock = 0
+  t.mock.method(Date, 'now', () => clock)
+  const rooms = ['A', 'B', 'C'].map((id) => ({ id, name: id, is_open: true, updated_at: 'original' }))
+  let reads = 0
+  const client = createClient('https://room-cache.supabase.co', 'test-key', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      fetch: async (_input, init) => {
+        if (init?.method === 'PATCH') {
+          rooms[0] = { ...rooms[0], is_open: false, updated_at: 'changed' }
+          return Response.json(rooms[0])
+        }
+        reads++
+        return Response.json(rooms)
+      },
+    },
+  })
+  const gallery = createRoomRepository(client)
+  const admin = createRoomRepository(client)
+  const first = gallery.list()
+  assert.equal(admin.list(), first)
+  await first
+  clock += 5 * 60 * 1000 - 1
+  await gallery.list()
+  assert.equal(reads, 1)
+  clock++
+  const latest = await gallery.list()
+  assert.equal(reads, 2)
+  await admin.setOpen(latest[0], false)
+  assert.equal((await gallery.list())[0].is_open, false)
+  assert.equal(reads, 3)
+  await gallery.list(true)
+  assert.equal(reads, 4)
+})

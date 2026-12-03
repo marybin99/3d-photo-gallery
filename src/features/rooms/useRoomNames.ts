@@ -19,13 +19,13 @@ export function useRoomNames(client: SupabaseClient | null) {
   const generation = useRef(0),
     mounted = useRef(true),
     writing = useRef(false);
-  const reload = useCallback(async () => {
+  const read = useCallback(async (refresh: boolean) => {
     if (!repository || writing.current) return;
     const id = ++generation.current;
     setLoading(true);
     setError('');
     try {
-      const next = await repository.list();
+      const next = await repository.list(refresh);
       if (mounted.current && id === generation.current) setRecords(next);
     } catch (reason) {
       if (mounted.current && id === generation.current)
@@ -38,15 +38,16 @@ export function useRoomNames(client: SupabaseClient | null) {
       if (mounted.current && id === generation.current) setLoading(false);
     }
   }, [repository]);
+  const reload = useCallback(() => read(true), [read]);
   useEffect(() => {
     mounted.current = true;
-    void reload();
+    void read(false);
     const refresh = () => {
-      if (document.visibilityState === 'visible') void reload();
+      if (document.visibilityState === 'visible') void read(false);
     };
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
-    const timer = window.setInterval(() => void reload(), 5 * 60 * 1000);
+    const timer = window.setInterval(refresh, 60 * 1000);
     return () => {
       mounted.current = false;
       ++generation.current;
@@ -54,7 +55,7 @@ export function useRoomNames(client: SupabaseClient | null) {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [reload]);
+  }, [read]);
   const save = async (
     record: RoomRecord,
     name: string,

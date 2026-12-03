@@ -346,8 +346,8 @@ export default function GalleryPage() {
             {(rooms.error || catalog.error) && (
               <button
                 onClick={() => {
-                  void rooms.reload();
-                  void catalog.reload();
+                  if (rooms.error) void rooms.reload();
+                  if (catalog.error) void catalog.reload();
                 }}
               >
                 다시 시도

@@ -3,6 +3,7 @@ export type Artwork = {
   title: string;
   description: string;
   image: string;
+  detailImagePath?: string;
   youtubeId?: string;
   frameColor?: string;
   fitFrameToImage?: boolean;
@@ -18,6 +19,7 @@ export type ArtworkRecord = {
   title: string;
   description: string;
   image_path: string | null;
+  preview_path?: string | null;
   youtube_url?: string | null;
   frame_color?: string;
   fit_frame_to_image?: boolean;

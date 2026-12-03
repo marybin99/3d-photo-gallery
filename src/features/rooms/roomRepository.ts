@@ -8,23 +8,57 @@ import {
 
 const ROOM_COLUMNS =
   'id,name,entrance_color,sign_text_color,is_open,updated_at';
+const ROOM_FRESH_FOR_MS = 5 * 60 * 1000;
+
+type RoomListCache = {
+  snapshot?: { records: RoomRecord[]; expiresAt: number };
+  pending?: Promise<RoomRecord[]>;
+};
+
+const roomLists = new WeakMap<SupabaseClient, RoomListCache>();
 
 export function createRoomRepository(client: SupabaseClient) {
+  const cache = roomLists.get(client) ?? {};
+  roomLists.set(client, cache);
+
+  const invalidate = () => {
+    cache.snapshot = undefined;
+    cache.pending = undefined;
+  };
+
+  async function readRooms(): Promise<RoomRecord[]> {
+    const { data, error } = await client
+      .from('gallery_rooms')
+      .select(ROOM_COLUMNS)
+      .order('id');
+    if (error)
+      throw new Error(
+        '전시실 정보를 불러오지 못했습니다. 전시실 오픈 설정 SQL과 연결 상태를 확인해 주세요.',
+      );
+    if (!data || !roomIds.every((id) => data.some((row) => row.id === id)))
+      throw new Error(
+        '전시실 초기 설정이 필요합니다. 전시실 설정 SQL을 적용해 주세요.',
+      );
+    return data as RoomRecord[];
+  }
+
   return {
-    async list(): Promise<RoomRecord[]> {
-      const { data, error } = await client
-        .from('gallery_rooms')
-        .select(ROOM_COLUMNS)
-        .order('id');
-      if (error)
-        throw new Error(
-          '전시실 정보를 불러오지 못했습니다. 전시실 오픈 설정 SQL과 연결 상태를 확인해 주세요.',
-        );
-      if (!data || !roomIds.every((id) => data.some((row) => row.id === id)))
-        throw new Error(
-          '전시실 초기 설정이 필요합니다. 전시실 설정 SQL을 적용해 주세요.',
-        );
-      return data as RoomRecord[];
+    list(refresh = false): Promise<RoomRecord[]> {
+      if (cache.pending) return cache.pending;
+      if (!refresh && cache.snapshot && Date.now() < cache.snapshot.expiresAt)
+        return Promise.resolve(cache.snapshot.records);
+
+      const pending = readRooms()
+        .then((records) => {
+          if (cache.pending === pending)
+            cache.snapshot = { records, expiresAt: Date.now() + ROOM_FRESH_FOR_MS };
+          return records;
+        })
+        .finally(() => {
+          if (cache.pending === pending) cache.pending = undefined;
+        });
+      cache.pending = pending;
+      return pending;
     },
     async create(
       name: string,
@@ -51,6 +85,7 @@ export function createRoomRepository(client: SupabaseClient) {
             ? error.message
             : '전시실을 추가하지 못했습니다. 전시실 추가 SQL 적용 여부와 운영자 권한을 확인해 주세요.',
         );
+      invalidate();
       return data[0] as RoomRecord;
     },
     async remove(room: RoomRecord): Promise<void> {
@@ -66,6 +101,7 @@ export function createRoomRepository(client: SupabaseClient) {
             ? error.message
             : '전시실을 삭제하지 못했습니다. 전시실 추가 SQL 적용 여부와 운영자 권한을 확인해 주세요.',
         );
+      invalidate();
     },
     async setOpen(room: RoomRecord, isOpen: boolean): Promise<RoomRecord> {
       const { data, error } = await client
@@ -83,6 +119,7 @@ export function createRoomRepository(client: SupabaseClient) {
         throw new Error(
           '오픈 여부를 저장하지 못했습니다. 전시실 오픈 설정 SQL과 운영자 권한을 확인해 주세요.',
         );
+      invalidate();
       return data as RoomRecord;
     },
     async rename(
@@ -115,6 +152,7 @@ export function createRoomRepository(client: SupabaseClient) {
         throw new Error(
           '전시실 설정을 저장하지 못했습니다. 운영자 권한과 연결 상태를 확인해 주세요.',
         );
+      invalidate();
       return data as RoomRecord;
     },
   };

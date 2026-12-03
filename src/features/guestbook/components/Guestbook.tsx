@@ -39,12 +39,12 @@ export default function Guestbook({ onClose }: { onClose: () => void }) {
     mounted = useRef(true),
     generation = useRef(0);
   const attempt = useRef<{ content: string; id: string } | null>(null);
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (refresh = false) => {
     const id = ++generation.current;
     setLoading(true);
     setLoadError('');
     try {
-      const next = repository ? await repository.list() : demoRead();
+      const next = repository ? await repository.list(refresh) : demoRead();
       if (mounted.current && id === generation.current) setItems(next);
     } catch (reason) {
       if (mounted.current && id === generation.current)
@@ -99,8 +99,6 @@ export default function Guestbook({ onClose }: { onClose: () => void }) {
           })
         : demoWrite(text.nickname, text.message);
       if (!mounted.current) return;
-      // Do not let a slow initial read replace the just-submitted entry.
-      ++generation.current;
       setLoading(false);
       setLoadError('');
       setItems((previous) =>
@@ -222,7 +220,7 @@ export default function Guestbook({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               disabled={loading}
-              onClick={() => void reload()}
+              onClick={() => void reload(true)}
             >
               다시 불러오기
             </button>

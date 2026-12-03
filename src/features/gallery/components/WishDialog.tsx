@@ -52,13 +52,13 @@ export default function WishDialog({ entryId, onClose }: { entryId?: string; onC
   const featured = entries.find((entry) => entry.id === entryId);
   const otherEntries = featured ? entries.filter((entry) => entry.id !== entryId) : entries;
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (refresh = false) => {
     if (!repository) return;
     const version = ++listVersion.current;
     setLoading(true);
     setLoadError('');
     try {
-      const next = await repository.list();
+      const next = await repository.list(refresh);
       if (version === listVersion.current) setEntries(next);
     } catch {
       if (version === listVersion.current) setLoadError('소원을 불러오지 못했어요.');
@@ -114,7 +114,6 @@ export default function WishDialog({ entryId, onClose }: { entryId?: string; onC
       } catch {
         // Storage may be disabled even when the public submission succeeds.
       }
-      void reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '소원을 남기지 못했어요.');
     } finally {
@@ -197,7 +196,7 @@ export default function WishDialog({ entryId, onClose }: { entryId?: string; onC
           {loading && entries.length === 0 && <p className="muted">소원을 불러오는 중…</p>}
           {loadError && (
             <p className="wish-error" role="alert">
-              {loadError} <button type="button" onClick={() => void reload()}>다시 불러오기</button>
+              {loadError} <button type="button" onClick={() => void reload(true)}>다시 불러오기</button>
             </p>
           )}
           {repository && !loading && !loadError && entries.length === 0 && (

@@ -12,6 +12,7 @@ import GalleryCamera, {
 import type { PhotoPose } from '../features/gallery/photoPoses';
 import { encoreSeat, encoreStandZ, isNearEncoreSofa } from '../features/gallery/encoreLayout';
 import { artworkSlots } from '../features/artworks/artworkSlots';
+import ArtworkDetailImage from '../features/artworks/components/ArtworkDetailImage';
 import type { Artwork } from '../features/artworks/types';
 import {
   areaAt,
@@ -85,6 +86,12 @@ export default function GalleryPage() {
     [openSlots, currentOpenRoomId],
   );
   const catalog = useArtworkCatalog(currentRoomSlots);
+  const visibleArtworks = useMemo(() => {
+    const openSlotIds = new Set(openSlots.map((slot) => slot.id));
+    return catalog.visitedItems.filter((art) =>
+      openSlotIds.has(art.id) && (!art.youtubeId || art.zone === currentOpenRoomId),
+    );
+  }, [catalog.visitedItems, currentOpenRoomId, openSlots]);
   const previousLayout = useRef(layout);
   useEffect(() => {
     const previous = previousLayout.current;
@@ -243,7 +250,7 @@ export default function GalleryPage() {
           <Suspense fallback={null}>
             <Gallery
               avatar={avatar}
-              artworks={catalog.items}
+              artworks={visibleArtworks}
               roomNames={rooms.names}
               entranceColors={rooms.entranceColors}
               signTextColors={rooms.signTextColors}
@@ -339,8 +346,8 @@ export default function GalleryPage() {
             {(rooms.error || catalog.error) && (
               <button
                 onClick={() => {
-                  void rooms.reload();
-                  void catalog.reload();
+                  if (rooms.error) void rooms.reload();
+                  if (catalog.error) void catalog.reload();
                 }}
               >
                 다시 시도
@@ -461,7 +468,7 @@ export default function GalleryPage() {
                   positions={videoPositions}
                 />
               ) : (
-                <img src={selected.image} crossOrigin="anonymous" alt={selected.title || '제목 없는 작품'} />
+                <ArtworkDetailImage key={selected.image} artwork={selected} loadImage={catalog.loadDetailImage} />
               )}
               <span className="eyebrow">
                 ARTWORK {selected.id} / {roomName(selected.zone, rooms.names)}

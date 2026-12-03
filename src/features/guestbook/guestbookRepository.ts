@@ -3,6 +3,7 @@ import {
   uuidPattern,
   validateGuestbookText,
 } from '../../../supabase/functions/_shared/guestbook.ts';
+import { PUBLIC_ENTRY_LIMIT, sharePublicEntryCache } from '../../shared/lib/publicEntryCache.ts';
 import type { GuestbookEntry } from './types.ts';
 
 let memoryClientId = '';
@@ -22,19 +23,25 @@ export function guestbookClientId() {
   }
   return memoryClientId;
 }
+const publicGuestbookCache = sharePublicEntryCache(async (client: SupabaseClient) => {
+  const { data, error } = await client
+    .from('guestbook_entries')
+    .select('id,nickname,message,created_at')
+    .eq('is_visible', true)
+    .order('created_at', { ascending: false })
+    .limit(PUBLIC_ENTRY_LIMIT);
+  if (error) throw new Error('방명록을 불러오지 못했습니다. 다시 시도해 주세요.');
+  return data ?? [];
+});
+
+export function invalidatePublicGuestbook(client: SupabaseClient) {
+  publicGuestbookCache(client).invalidate();
+}
+
 export function createGuestbookRepository(client: SupabaseClient) {
+  const cache = publicGuestbookCache(client);
   return {
-    async list(): Promise<GuestbookEntry[]> {
-      const { data, error } = await client
-        .from('guestbook_entries')
-        .select('id,nickname,message,created_at')
-        .eq('is_visible', true)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error)
-        throw new Error('방명록을 불러오지 못했습니다. 다시 시도해 주세요.');
-      return data ?? [];
-    },
+    list: cache.list,
     async submit(input: {
       nickname: string;
       message: string;
@@ -82,6 +89,7 @@ export function createGuestbookRepository(client: SupabaseClient) {
         throw new Error(
           '등록 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도해 주세요.',
         );
+      cache.record(entry);
       return entry;
     },
   };

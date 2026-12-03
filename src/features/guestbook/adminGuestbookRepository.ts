@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { invalidatePublicGuestbook } from './guestbookRepository.ts';
 import type { GuestbookFilter, ManagedGuestbookEntry } from './types.ts';
 
 export const GUESTBOOK_PAGE_SIZE = 20;
@@ -54,6 +55,7 @@ export function createAdminGuestbookRepository(client: SupabaseClient) {
         throw new Error(
           '글이 변경되거나 삭제되었습니다. 목록을 새로고침해 주세요.',
         );
+      invalidatePublicGuestbook(client);
       return data as ManagedGuestbookEntry;
     },
   };

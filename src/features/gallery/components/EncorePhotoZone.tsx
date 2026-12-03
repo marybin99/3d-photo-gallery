@@ -9,7 +9,7 @@ import portrait from '../assets/encore/portrait.webp';
 import poster from '../assets/encore/poster.webp';
 import profile from '../assets/encore/profile.webp';
 import stage from '../assets/encore/stage.webp';
-import { encoreMediaStand, encoreSofa, encoreTVRotation, encoreWall } from '../encoreLayout';
+import { encoreCushion, encoreMediaStand, encoreSofa, encoreTVRotation, encoreWall } from '../encoreLayout';
 import { createPlaid, createSpeakerGrille, createWallpaper, createWood } from './encoreTextures';
 
 type Vec3 = [number, number, number];
@@ -195,8 +195,7 @@ function RemoteControl({ seatHeight }: { seatHeight: number }) {
 
 function Sofa({ seat, back }: { seat: Texture; back: Texture }) {
   const { x, z, width, depth } = encoreSofa;
-  const seatY = 0.563;
-  const seatThickness = 0.25;
+  const { offsetX, y: seatY, thickness: seatThickness } = encoreCushion;
   return (
     <group name="encore-plaid-sofa" position={[x, 0, z]}>
       <Block at={[0, 0.32, 0]} size={[width - 0.03, 0.32, depth - 0.05]} color={cloth} radius={0.073} />
@@ -204,7 +203,7 @@ function Sofa({ seat, back }: { seat: Texture; back: Texture }) {
       {[-1, 1].map(side => (
         <group key={side}>
           <Block at={[side * 1.45, 0.665, -0.018]} size={[0.28, 0.65, depth - 0.08]} color={cloth} radius={0.127} />
-          <Block at={[side * 0.66, seatY, 0.113]} size={[1.32, seatThickness, 0.95]} map={seat} radius={0.117} />
+          <Block at={[side * offsetX, seatY, 0.113]} size={[1.32, seatThickness, 0.95]} map={seat} radius={0.117} />
           <group position={[side * 0.66, 1.016, -0.292]} rotation={[-0.155, 0, side * 0.018]}>
             <Block at={[0, 0, 0]} size={[1.32, 0.74, 0.29]} map={back} radius={0.134} />
           </group>

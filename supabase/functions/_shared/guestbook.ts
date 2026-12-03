@@ -25,11 +25,11 @@ export function validateGuestbookText(nickname: unknown, message: unknown) {
     throw new Error('내용은 1~280자로 입력해 주세요.');
   return { nickname: nick, message: text };
 }
-export function validateGuestbookRequest(body: unknown) {
+export function validateGuestbookRequest(body: unknown, validateText = validateGuestbookText) {
   if (!body || typeof body !== 'object')
     throw new Error('등록 내용을 확인해 주세요.');
   const value = body as Record<string, unknown>;
-  const text = validateGuestbookText(value.nickname, value.message);
+  const text = validateText(value.nickname, value.message);
   if (
     typeof value.clientId !== 'string' ||
     !uuidPattern.test(value.clientId) ||

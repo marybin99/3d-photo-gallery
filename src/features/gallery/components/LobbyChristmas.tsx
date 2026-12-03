@@ -5,6 +5,7 @@ import {
 } from 'three';
 import { lobbyTree } from '../layout';
 import FishPastryOrnament from './FishPastryOrnament';
+import StoneStack from './StoneStack';
 import TreeKoala from './TreeKoala';
 
 type Position = [number, number, number];
@@ -145,7 +146,7 @@ function Gift({ position, size, color, ribbon }: {
   );
 }
 
-export default memo(function LobbyChristmas() {
+export default memo(function LobbyChristmas({ onWish }: { onWish?: () => void }) {
   return (
     <group name="lobby-christmas">
       {wallCords.map((cord, index) => (
@@ -186,6 +187,7 @@ export default memo(function LobbyChristmas() {
         <Gift position={[0.08, 0.125, 0.92]} size={[0.41, 0.25, 0.37]} color="#d3ae62" ribbon="#8c2933" />
         <Gift position={[0.61, 0.18, 0.57]} size={[0.46, 0.36, 0.51]} color="#efe3ca" ribbon="#2c6047" />
       </group>
+      <StoneStack onOpen={onWish} />
     </group>
   );
 });

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createClient } from '@supabase/supabase-js'
 import { createGuestbookHandler, type GuestbookWriter } from '../supabase/functions/guestbook-submit/handler.ts'
 import { validateGuestbookText } from '../supabase/functions/_shared/guestbook.ts'
-import { createGuestbookRepository } from '../src/features/guestbook/guestbookRepository.ts'
+import { createGuestbookRepository, invalidatePublicGuestbook } from '../src/features/guestbook/guestbookRepository.ts'
 
 const origin='https://gallery.example.test'
 const clientId='11111111-1111-4111-8111-111111111111'
@@ -12,6 +12,31 @@ const entry={id:'33333333-3333-4333-8333-333333333333',nickname:'관람객',mess
 const body={nickname:entry.nickname,message:entry.message,clientId,requestId,website:'',token:''}
 const request=(value:unknown=body,extra:Record<string,string>={})=>new Request('https://project.supabase.co/functions/v1/guestbook-submit',{method:'POST',headers:{origin,'content-type':'application/json',...extra},body:JSON.stringify(value)})
 const config={origins:[origin],rateSecret:'test-server-only-hmac-secret'}
+
+test('the public guestbook reuses recent reads and fetches after expiry or moderation', async (t) => {
+  let clock = 0;
+  t.mock.method(Date, 'now', () => clock);
+  let reads = 0;
+  const client = createClient('https://guestbook-cache.supabase.co', 'test-key', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      fetch: async () => {
+        reads++;
+        return Response.json(reads === 3 ? [] : [entry]);
+      },
+    },
+  });
+  assert.deepEqual(await createGuestbookRepository(client).list(), [entry]);
+  clock = 59_000;
+  assert.deepEqual(await createGuestbookRepository(client).list(), [entry]);
+  assert.equal(reads, 1);
+  clock = 60_000;
+  await createGuestbookRepository(client).list();
+  assert.equal(reads, 2);
+  invalidatePublicGuestbook(client);
+  assert.deepEqual(await createGuestbookRepository(client).list(), []);
+  assert.equal(reads, 3);
+});
 
 test('guestbook validation trims text, preserves newlines and rejects empty or oversized content',()=>{
   assert.deepEqual(validateGuestbookText(' 관람객 ',' 첫 줄\r\n둘째 줄 '),{nickname:'관람객',message:'첫 줄\n둘째 줄'})

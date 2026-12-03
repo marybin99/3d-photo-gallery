@@ -3,6 +3,7 @@ import {
   ARTWORK_BUCKET,
   ARTWORK_COLUMNS,
   LEGACY_ARTWORK_COLUMNS,
+  PREVIEW_ARTWORK_COLUMNS,
   SIGNED_URL_SECONDS,
   validateDraft,
   slots,
@@ -13,6 +14,10 @@ const FRAME_FIT_SETUP = '사진 비율에 액자를 맞추려면 Supabase에 art
 
 function missingFrameFitColumn(error: { code?: string; message: string }) {
   return ['42703', 'PGRST204'].includes(error.code ?? '') && error.message.includes('fit_frame_to_image');
+}
+
+function missingPreviewColumn(error: { code?: string; message: string }) {
+  return ['42703', 'PGRST204'].includes(error.code ?? '') && error.message.includes('preview_path');
 }
 
 function databaseError(error: { code?: string; message: string }): Error {
@@ -39,11 +44,14 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
   const bucket = client.storage.from(ARTWORK_BUCKET);
   const publishedImageUrls = new Map<string, { url: string; expiresAt: number }>();
   let frameFitAvailable = true;
-  const removeImage = async (path: string) => {
+  let previewsAvailable = true;
+  const removeImages = async (paths: (string | null | undefined)[]) => {
+    const files = paths.filter((path): path is string => !!path);
+    if (!files.length) return '';
     const warning =
       '작품 정보는 반영됐지만 이전 사진 파일 정리에 실패했습니다. Storage에서 사용하지 않는 파일을 확인해 주세요.';
     try {
-      const { error } = await bucket.remove([path]);
+      const { error } = await bucket.remove(files);
       return error ? warning : '';
     } catch {
       return warning;
@@ -58,19 +66,24 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
         if (slotIds) query = query.in('slot_id', slotIds);
         return query.overrideTypes<ArtworkRecord[], { merge: false }>();
       };
-      const result = await read(ARTWORK_COLUMNS);
+      let result = await read(previewsAvailable ? PREVIEW_ARTWORK_COLUMNS : ARTWORK_COLUMNS);
+      if (previewsAvailable && result.error && missingPreviewColumn(result.error)) {
+        previewsAvailable = false;
+        result = await read(ARTWORK_COLUMNS);
+      }
       if (!result.error) {
         frameFitAvailable = true;
         return result.data ?? [];
       }
       if (!missingFrameFitColumn(result.error)) throw databaseError(result.error);
       frameFitAvailable = false;
+      previewsAvailable = false;
       const legacy = await read(LEGACY_ARTWORK_COLUMNS);
       if (legacy.error) throw databaseError(legacy.error);
       return legacy.data ?? [];
     },
     async imageUrls(
-      records: ArtworkRecord[],
+      records: Pick<ArtworkRecord, 'image_path'>[],
       { reusePublished = false }: { reusePublished?: boolean } = {},
     ): Promise<Map<string, string>> {
       const now = Date.now();
@@ -113,7 +126,7 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
       draft: ArtworkDraft,
       current: ArtworkRecord | null,
       image: Blob | null,
-      { emptyFrame = false }: { emptyFrame?: boolean } = {},
+      { emptyFrame = false, preview }: { emptyFrame?: boolean; preview?: Blob | null } = {},
     ) {
       const submitted = emptyFrame ? { ...draft, youtube_url: '', fit_frame_to_image: false } : draft;
       const { fit_frame_to_image: requestedFit, ...values } = validateDraft(submitted, availableSlots);
@@ -122,29 +135,31 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
       if (fit_frame_to_image && !frameFitAvailable) throw new Error(FRAME_FIT_SETUP);
       if (keepsPhoto && !image && !current?.image_path) throw new Error('등록할 사진을 선택해 주세요.');
       let uploaded: string | null = null;
-      if (image && keepsPhoto) {
-        const extension = {
-          'image/webp': 'webp',
-          'image/jpeg': 'jpg',
-          'image/png': 'png',
-        }[image.type];
-        if (!extension) throw new Error('지원하지 않는 이미지 형식입니다.');
-        uploaded = `${userId}/${crypto.randomUUID()}.${extension}`;
-        const { error } = await bucket.upload(uploaded, image, {
-          contentType: image.type,
-          cacheControl: '3600',
-          upsert: false,
-        });
-        if (error)
-          throw new Error(
-            '사진 업로드에 실패했습니다. 로그인 상태와 Storage 권한을 확인해 주세요.',
-          );
-      }
-      const payload = {
-        ...values,
-        image_path: keepsPhoto ? uploaded ?? current?.image_path ?? null : null,
+      let uploadedPreview: string | null = null;
+      const upload = async (path: string, file: Blob) => {
+        const { error } = await bucket.upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+        if (error) throw new Error('사진 업로드에 실패했습니다. 로그인 상태와 Storage 권한을 확인해 주세요.');
+        return path;
       };
       try {
+        if (image && keepsPhoto) {
+          const extension = {
+            'image/webp': 'webp',
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+          }[image.type];
+          if (!extension) throw new Error('지원하지 않는 이미지 형식입니다.');
+          uploaded = await upload(`${userId}/${crypto.randomUUID()}.${extension}`, image);
+          if (preview && previewsAvailable) uploadedPreview = await upload(`${uploaded}.preview.webp`, preview);
+        }
+        const imagePath = keepsPhoto ? uploaded ?? current?.image_path ?? null : null;
+        const imageChanged = imagePath !== (current?.image_path ?? null);
+        const includePreview = previewsAvailable && (!!uploadedPreview || current?.preview_path !== undefined);
+        const payload = {
+          ...values,
+          image_path: imagePath,
+          ...(includePreview && imageChanged ? { preview_path: uploadedPreview } : {}),
+        };
         const write = (useFrameFit: boolean) => {
           const data = useFrameFit && fit_frame_to_image !== undefined
             ? { ...payload, fit_frame_to_image }
@@ -152,7 +167,8 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
           const query = current
             ? client.from('artworks').update(data).eq('id', current.id).eq('updated_at', current.updated_at)
             : client.from('artworks').insert(data);
-          return query.select(useFrameFit ? ARTWORK_COLUMNS : LEGACY_ARTWORK_COLUMNS).single()
+          const columns = useFrameFit ? ARTWORK_COLUMNS : LEGACY_ARTWORK_COLUMNS;
+          return query.select(includePreview ? `${columns},preview_path` : columns).single()
             .overrideTypes<ArtworkRecord, { merge: false }>();
         };
         const tryFrameFit = frameFitAvailable;
@@ -168,17 +184,10 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
           throw new Error(
             '다른 곳에서 작품이 수정되었습니다. 목록을 새로고침해 주세요.',
           );
-        const warning =
-          current?.image_path && current.image_path!==payload.image_path ? await removeImage(current.image_path) : '';
+        const warning = imageChanged ? await removeImages([current?.image_path, current?.preview_path]) : '';
         return { record: data, warning };
       } catch (error) {
-        if (uploaded) {
-          try {
-            await removeImage(uploaded);
-          } catch {
-            /* A failed cleanup never hides the save error. */
-          }
-        }
+        await removeImages([uploaded, uploadedPreview]);
         throw error;
       }
     },
@@ -195,7 +204,7 @@ export function createArtworkRepository(client: SupabaseClient, availableSlots =
         throw new Error(
           '다른 곳에서 작품이 수정되었습니다. 목록을 새로고침해 주세요.',
         );
-      return { warning: record.image_path ? await removeImage(record.image_path) : '' };
+      return { warning: await removeImages([record.image_path, record.preview_path]) };
     },
   };
 }

@@ -11,6 +11,7 @@ import EncorePhotoZone from './EncorePhotoZone';
 import LobbyChristmas from './LobbyChristmas';
 import LobbyHamster from './LobbyHamster';
 import LobbySnow from './LobbySnow';
+import WishBubble from './WishBubble';
 import { fillArtworkSlots } from '../../artworks/artworkModel';
 import { roomName } from '../../rooms/roomModel';
 import type { RoomNames } from '../../rooms/types';
@@ -34,6 +35,7 @@ import { companionViewObstacles } from '../companionInteraction';
 import { HAMSTER_COLLISION_SIZE, HAMSTER_PATCH, HAMSTER_START } from '../hamsterRoam';
 import type { PetTarget } from './usePetInteraction';
 import { updateCharacterMotion } from '../locomotion';
+import { encoreSeat } from '../encoreLayout';
 import type { PhotoPose } from '../photoPoses';
 import type { Barrier, CharacterMotion, GalleryLayout, MovementInput, Pose } from '../types';
 import {
@@ -232,6 +234,7 @@ function Player({
   onPose,
   mobileInput,
   paused,
+  seated,
   photoPose,
   photoZoom,
   layout,
@@ -243,6 +246,7 @@ function Player({
   onPose: (p: Pose) => void;
   mobileInput: React.RefObject<MovementInput>;
   paused: boolean;
+  seated: boolean;
   photoPose: PhotoPose | null;
   photoZoom: number;
   layout: GalleryLayout;
@@ -300,7 +304,8 @@ function Player({
   }, [lookSurface, paused]);
   const broadcast = useRef(0);
   const lastPublishedPose = useRef({ ...pose.current });
-  const keys = useKeyboard(!paused);
+  const movementEnabled = !paused && !seated;
+  const keys = useKeyboard(movementEnabled);
   const target = useMemo(() => new THREE.Vector3(), []);
   const lookAt = useMemo(() => new THREE.Vector3(), []);
   const ray = useMemo(() => new THREE.Ray(), []);
@@ -367,7 +372,7 @@ function Player({
       }
     }
     const keyState = keys.current;
-    const forward = paused
+    const forward = !movementEnabled
       ? 0
       : THREE.MathUtils.clamp(
           (keyState.has('w') || keyState.has('arrowup') ? 1 : 0) -
@@ -376,7 +381,7 @@ function Player({
           -1,
           1,
         );
-    const right = paused
+    const right = !movementEnabled
       ? 0
       : THREE.MathUtils.clamp(
           (keyState.has('d') || keyState.has('arrowright') ? 1 : 0) -
@@ -394,10 +399,10 @@ function Player({
     }
     const desired = movementDelta(p.yaw, forward, right, 3.6);
     const damping = forward || right ? 12 : 20;
-    velocity.current.x = paused
+    velocity.current.x = !movementEnabled
       ? 0
       : THREE.MathUtils.damp(velocity.current.x, desired.x, damping, d);
-    velocity.current.z = paused
+    velocity.current.z = !movementEnabled
       ? 0
       : THREE.MathUtils.damp(velocity.current.z, desired.z, damping, d);
     if (Math.hypot(velocity.current.x, velocity.current.z) < 0.015)
@@ -418,7 +423,7 @@ function Player({
     updateCharacterMotion(motion.current, next.x - p.x, next.z - p.z, d);
     p.x = next.x;
     p.z = next.z;
-    if (body.current) body.current.position.set(p.x, 0, p.z);
+    if (body.current) body.current.position.set(p.x, seated ? encoreSeat.y : 0, p.z);
     if (photoPose) {
       lookAt.set(p.x, .86, p.z);
       ray.origin.copy(lookAt);
@@ -447,9 +452,11 @@ function Player({
     target.set(
       ...followCameraPosition({ x: p.x, z: p.z, yaw: view.yaw }, view.pitch),
     );
+    const lookHeight = seated ? CAMERA_LOOK_HEIGHT + 0.1 : CAMERA_LOOK_HEIGHT;
+    target.y += lookHeight - CAMERA_LOOK_HEIGHT;
     cameraReady.current = true;
     // Collision shortens the radius without pulling the next frame's orbit off course.
-    lookAt.set(p.x, CAMERA_LOOK_HEIGHT, p.z);
+    lookAt.set(p.x, lookHeight, p.z);
     ray.origin.copy(lookAt);
     ray.direction.copy(target).sub(lookAt).normalize();
     const distance = clearCameraDistance(target.distanceTo(lookAt));
@@ -474,7 +481,7 @@ function Player({
   }, -1);
   return (
     <group ref={body} position={[SPAWN.x, 0, SPAWN.z]} scale={0.9}>
-      <Character avatar={avatar} motion={motion} photoPose={photoPose} />
+      <Character avatar={avatar} motion={motion} photoPose={photoPose} seated={seated} />
     </group>
   );
 }
@@ -626,10 +633,13 @@ export default function Gallery({
   slots,
   onSelect,
   onGuestbook,
+  onWish,
+  showWishBubble,
   pose,
   onPose,
   mobileInput,
   paused,
+  seated,
   photoPose,
   photoZoom,
   videoRoomId,
@@ -646,10 +656,13 @@ export default function Gallery({
   slots: Artwork[];
   onSelect: (a: Artwork) => void;
   onGuestbook: () => void;
+  onWish: (entryId?: string) => void;
+  showWishBubble: boolean;
   pose: React.RefObject<Pose>;
   onPose: (p: Pose) => void;
   mobileInput: React.RefObject<MovementInput>;
   paused: boolean;
+  seated: boolean;
   photoPose: PhotoPose | null;
   photoZoom: number;
   videoRoomId: string | null;
@@ -795,7 +808,8 @@ export default function Gallery({
         LOBBY
       </Text>
       <GuestbookDesk onOpen={onGuestbook} />
-      {nearLobby && <LobbyChristmas />}
+      {nearLobby && <LobbyChristmas onWish={paused ? undefined : onWish} />}
+      {!paused && showWishBubble && <WishBubble onOpen={onWish} />}
       {nearLobby && <Suspense fallback={null}><EncorePhotoZone /></Suspense>}
       <LobbyHamster
         active={nearLobby}
@@ -820,6 +834,7 @@ export default function Gallery({
         onPose={onPose}
         mobileInput={mobileInput}
         paused={paused}
+        seated={seated}
         photoPose={photoPose}
         photoZoom={photoZoom}
         layout={layout}

@@ -120,7 +120,8 @@ main,
   margin-top: 4px;
 }
 .text-btn,
-.bottom-left button,
+.bottom-left > button,
+.guide-anchor > button,
 .map-toggle {
   border: 1px solid #b5a79a;
   background: #fffdf3e8;
@@ -247,7 +248,8 @@ main,
   margin-bottom: 22px;
 }
 .art-detail h2,
-.guestbook h2 {
+.guestbook h2,
+.wish-dialog h2 {
   font-family: Georgia, 'Noto Sans KR', serif;
   font-size: 29px;
   font-weight: 400;
@@ -269,14 +271,17 @@ main,
   border-bottom: 1px solid #d9d0c5;
   padding-bottom: 23px;
 }
-.guestbook label {
+.guestbook label,
+.wish-dialog label {
   font-size: 12px;
   font-weight: 600;
   display: grid;
   gap: 6px;
 }
 .guestbook input,
-.guestbook textarea {
+.guestbook textarea,
+.wish-dialog input,
+.wish-dialog textarea {
   width: 100%;
   padding: 11px;
   border: 1px solid #cfc4b9;
@@ -290,6 +295,61 @@ main,
   color: #fff;
   border: 0;
   padding: 13px;
+}
+.wish-dialog {
+  position: fixed;
+  width: min(440px, calc(100vw - 32px));
+  padding: clamp(18px, 5vw, 28px);
+  border: 1px solid #cfc4b9;
+  border-radius: 9px;
+  color: inherit;
+}
+.wish-dialog::backdrop {
+  background: #1b1817a1;
+}
+.wish-dialog h2 {
+  padding-right: 30px;
+  font-size: clamp(20px, 5vw, 26px);
+}
+.wish-dialog form {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.wish-dialog form p {
+  margin: 0;
+}
+.wish-dialog button:disabled {
+  cursor: default;
+}
+.wish-error {
+  color: #8a2932;
+  font-size: 13px;
+}
+.wish-list {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #d9d0c5;
+}
+.wish-list h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.wish-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.wish-featured.note {
+  padding: 12px 14px;
+  border: 1px solid #ded6cd;
+  border-radius: 6px;
+  background: #fffdfa;
+  overflow-wrap: anywhere;
+}
+.wish-featured p {
+  margin: 5px 0 0;
 }
 .demo-notice {
   color: #806d59;
@@ -364,7 +424,8 @@ main,
     bottom: 12px;
     gap: 4px;
   }
-  .bottom-left button {
+  .bottom-left > button,
+  .guide-anchor > button {
     padding: 8px;
     font-size: 10px;
   }
@@ -383,11 +444,13 @@ main,
   }
 }
 
-.book-interact {
+.gallery-interactions {
   position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: calc(100% + 12px);
+  left: 0;
+  width: max-content;
+}
+.gallery-interact {
   border: 1px solid #b5a18a;
   border-radius: 6px;
   background: #fff9e9f2;
@@ -395,13 +458,13 @@ main,
   color: #514238;
   box-shadow: 0 8px 24px #0002;
 }
-.book-interact span {
+.gallery-interact span {
   display: block;
   font-size: 10px;
   color: #8c7964;
   margin-bottom: 5px;
 }
-.book-interact kbd {
+.gallery-interact kbd {
   margin-left: 10px;
   border: 1px solid #cdbda7;
   border-radius: 3px;
@@ -415,11 +478,6 @@ main,
 @media (max-width: 680px) {
   .map-toggle {
     top: 156px;
-  }
-  .book-interact {
-    bottom: 150px;
-    max-width: 70vw;
-    width: 190px;
   }
   .guide {
     max-width: calc(100vw - 24px);
@@ -510,11 +568,7 @@ main,
   .guide {
     bottom: calc(228px + env(safe-area-inset-bottom, 0px));
   }
-  .book-interact {
-    left: max(16px, env(safe-area-inset-left, 0px));
-    right: auto;
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-    transform: none;
+  .gallery-interact {
     width: 150px;
     max-width: calc(100vw - 180px);
   }
@@ -564,7 +618,8 @@ main,
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 4px;
   }
-  .bottom-left button {
+  .bottom-left > button,
+  .guide-anchor > button {
     font-size: 10px;
     padding: 7px 8px;
   }
@@ -587,11 +642,7 @@ main,
   .guide span {
     font-size: 9px;
   }
-  .book-interact {
-    left: max(12px, env(safe-area-inset-left, 0px));
-    right: auto;
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-    transform: none;
+  .gallery-interact {
     width: 148px;
     padding: 10px 12px;
   }
@@ -1096,10 +1147,6 @@ main,
   }
   .mobile-controls {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-  }
-  .book-interact {
-    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    margin: 0;
   }
 }
 

@@ -64,3 +64,33 @@ test('shared wishes load from the public table and post through the dedicated en
   assert.equal(calls[0].searchParams.get('select'), 'id,nickname,message,created_at');
   assert.equal(calls[1].pathname, '/functions/v1/wish-submit');
 });
+
+test('the stone sign and wish dialog share one GET and retain a wish posted during that read', async () => {
+  let requests = 0;
+  let finishRead!: (response: Response) => void;
+  const delayedRead = new Promise<Response>((resolve) => { finishRead = resolve; });
+  const posted = { ...entry, id: requestId, message: '새 소원' };
+  const client = createClient('https://shared-wishes.supabase.co', 'test-key', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      fetch: async (_input, init) => {
+        if (init?.method === 'POST') return Response.json({ entry: posted });
+        requests++;
+        return requests === 1 ? delayedRead : Response.json([posted, entry]);
+      },
+    },
+  });
+  const sign = createWishRepository(client);
+  const dialog = createWishRepository(client);
+  const firstRead = sign.list();
+  assert.equal(dialog.list(), firstRead);
+  await dialog.submit({
+    nickname: '', message: posted.message, clientId, requestId, website: '', token: '',
+  });
+  finishRead(Response.json([entry]));
+  assert.deepEqual(await firstRead, [posted, entry]);
+  assert.deepEqual(await sign.list(), [posted, entry]);
+  assert.equal(requests, 1);
+  await dialog.list(true);
+  assert.equal(requests, 2);
+});

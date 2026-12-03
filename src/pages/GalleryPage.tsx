@@ -85,6 +85,12 @@ export default function GalleryPage() {
     [openSlots, currentOpenRoomId],
   );
   const catalog = useArtworkCatalog(currentRoomSlots);
+  const visibleArtworks = useMemo(() => {
+    const openSlotIds = new Set(openSlots.map((slot) => slot.id));
+    return catalog.visitedItems.filter((art) =>
+      openSlotIds.has(art.id) && (!art.youtubeId || art.zone === currentOpenRoomId),
+    );
+  }, [catalog.visitedItems, currentOpenRoomId, openSlots]);
   const previousLayout = useRef(layout);
   useEffect(() => {
     const previous = previousLayout.current;
@@ -243,7 +249,7 @@ export default function GalleryPage() {
           <Suspense fallback={null}>
             <Gallery
               avatar={avatar}
-              artworks={catalog.items}
+              artworks={visibleArtworks}
               roomNames={rooms.names}
               entranceColors={rooms.entranceColors}
               signTextColors={rooms.signTextColors}

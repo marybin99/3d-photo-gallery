@@ -11,6 +11,7 @@ import EncorePhotoZone from './EncorePhotoZone';
 import LobbyChristmas from './LobbyChristmas';
 import LobbyHamster from './LobbyHamster';
 import LobbySnow from './LobbySnow';
+import WishBubble from './WishBubble';
 import { fillArtworkSlots } from '../../artworks/artworkModel';
 import { roomName } from '../../rooms/roomModel';
 import type { RoomNames } from '../../rooms/types';
@@ -632,6 +633,8 @@ export default function Gallery({
   slots,
   onSelect,
   onGuestbook,
+  onWish,
+  showWishBubble,
   pose,
   onPose,
   mobileInput,
@@ -653,6 +656,8 @@ export default function Gallery({
   slots: Artwork[];
   onSelect: (a: Artwork) => void;
   onGuestbook: () => void;
+  onWish: (entryId?: string) => void;
+  showWishBubble: boolean;
   pose: React.RefObject<Pose>;
   onPose: (p: Pose) => void;
   mobileInput: React.RefObject<MovementInput>;
@@ -803,7 +808,8 @@ export default function Gallery({
         LOBBY
       </Text>
       <GuestbookDesk onOpen={onGuestbook} />
-      {nearLobby && <LobbyChristmas />}
+      {nearLobby && <LobbyChristmas onWish={paused ? undefined : onWish} />}
+      {!paused && showWishBubble && <WishBubble onOpen={onWish} />}
       {nearLobby && <Suspense fallback={null}><EncorePhotoZone /></Suspense>}
       <LobbyHamster
         active={nearLobby}

@@ -90,6 +90,8 @@ Supabase 미설정 시 방명록은 현재 브라우저의 localStorage에만 �
 
 Supabase 연결 후 추가 SQL과 `guestbook-submit` Edge Function을 적용하면 방문자가 로그인 없이 별명과 글을 남길 수 있습니다. 연속 등록 제한과 중복 요청 처리를 포함하며, Cloudflare Turnstile은 선택적으로 연결할 수 있습니다. **[공개 방명록 설정 안내](docs/GUESTBOOK_SETUP.md)** 순서대로 SQL·함수·허용 주소를 적용해야 실제 등록이 동작합니다.
 
+돌탑의 공개 소원 기능을 켜려면 같은 Supabase 프로젝트에서 [소원 저장 SQL](supabase/gallery-wishes.sql)을 실행하고 `npx supabase functions deploy wish-submit --project-ref YOUR_PROJECT_REF --no-verify-jwt`를 실행합니다. 함수는 방명록의 허용 주소와 선택적 Turnstile 설정을 사용합니다. 브라우저에 있던 소원은 작성 창에 초안으로 열리고, 방문자가 직접 등록하면 공개 목록에 표시됩니다.
+
 ## 다음 구현 단계
 
 1. Supabase 프로젝트 생성, SQL 적용, 운영자 계정과 환경변수 연결, 실서비스 동작 확인

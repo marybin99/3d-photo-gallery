@@ -192,10 +192,12 @@ export default function Character({
   motion,
   avatar = DEFAULT_AVATAR,
   photoPose = null,
+  seated = false,
 }: {
   motion?: RefObject<CharacterMotion>;
   avatar?: AvatarChoice;
   photoPose?: PhotoPose | null;
+  seated?: boolean;
 }) {
   const heading = useRef<Group>(null);
   const rig = useRef<Group>(null);
@@ -219,24 +221,24 @@ export default function Character({
     const { facing, speed, distance } = motion.current;
     if (heading.current) {
       const player = heading.current.parent;
-      heading.current.rotation.y = portrait && player
+      heading.current.rotation.y = seated ? Math.PI : portrait && player
         ? Math.atan2(player.position.x - camera.position.x, player.position.z - camera.position.z) +
           (portrait.fromBack ? Math.PI : 0)
         : facing;
     }
-    blend.current = portrait ? 0 : MathUtils.damp(blend.current, Math.min(1, speed / 3.6), 12, Math.min(delta, .06));
+    blend.current = portrait || seated ? 0 : MathUtils.damp(blend.current, Math.min(1, speed / 3.6), 12, Math.min(delta, .06));
     const weight = blend.current;
     const phase = distance * Math.PI;
     const swing = Math.sin(phase) * .48 * weight;
-    if (leftLeg.current) leftLeg.current.rotation.set(swing, 0, portrait ? -portrait.legSpread : 0);
-    if (rightLeg.current) rightLeg.current.rotation.set(-swing, 0, portrait ? portrait.legSpread : 0);
+    if (leftLeg.current) leftLeg.current.rotation.set(seated ? 1.48 : swing, 0, portrait ? -portrait.legSpread : 0);
+    if (rightLeg.current) rightLeg.current.rotation.set(seated ? 1.48 : -swing, 0, portrait ? portrait.legSpread : 0);
     if (leftArm.current) {
-      leftArm.current.rotation.x = armPose ? armPose.leftArm[0] : -swing * .8;
-      leftArm.current.rotation.z = armPose ? armPose.leftArm[1] : -.42;
+      leftArm.current.rotation.x = seated ? .42 : armPose ? armPose.leftArm[0] : -swing * .8;
+      leftArm.current.rotation.z = seated ? -.14 : armPose ? armPose.leftArm[1] : -.42;
     }
     if (rightArm.current) {
-      rightArm.current.rotation.x = armPose ? armPose.rightArm[0] : swing * .8;
-      rightArm.current.rotation.z = armPose ? armPose.rightArm[1] : .42;
+      rightArm.current.rotation.x = seated ? .42 : armPose ? armPose.rightArm[0] : swing * .8;
+      rightArm.current.rotation.z = seated ? .14 : armPose ? armPose.rightArm[1] : .42;
     }
     if (rig.current) {
       rig.current.position.y = (1 - Math.cos(phase * 2)) * .025 * weight
@@ -307,7 +309,9 @@ export default function Character({
                 <PlushShape position={[side * .106, -.077, -.129]} size={[.017, .046, .016]}
                   rotation={[0, 0, side * -.61]} material={plush.shortsHem} />
               )}
-              <PlushShape position={[side * .006, -.23, -.053]} size={[.148, .071, .174]} material={plush.shoes} geometry={shoes} />
+              <group position={[0, -.168, 0]} rotation={[seated ? -1.40 : 0, 0, 0]}>
+                <PlushShape position={[side * .006, -.062, -.053]} size={[.148, .071, .174]} material={plush.shoes} geometry={shoes} />
+              </group>
             </group>
             {!handsInPocket && <group
               ref={side < 0 ? leftArm : rightArm}

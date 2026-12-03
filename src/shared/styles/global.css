@@ -120,7 +120,8 @@ main,
   margin-top: 4px;
 }
 .text-btn,
-.bottom-left button,
+.bottom-left > button,
+.guide-anchor > button,
 .map-toggle {
   border: 1px solid #b5a79a;
   background: #fffdf3e8;
@@ -364,7 +365,8 @@ main,
     bottom: 12px;
     gap: 4px;
   }
-  .bottom-left button {
+  .bottom-left > button,
+  .guide-anchor > button {
     padding: 8px;
     font-size: 10px;
   }
@@ -383,11 +385,13 @@ main,
   }
 }
 
-.book-interact {
+.gallery-interactions {
   position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: calc(100% + 12px);
+  left: 0;
+  width: max-content;
+}
+.gallery-interact {
   border: 1px solid #b5a18a;
   border-radius: 6px;
   background: #fff9e9f2;
@@ -395,13 +399,13 @@ main,
   color: #514238;
   box-shadow: 0 8px 24px #0002;
 }
-.book-interact span {
+.gallery-interact span {
   display: block;
   font-size: 10px;
   color: #8c7964;
   margin-bottom: 5px;
 }
-.book-interact kbd {
+.gallery-interact kbd {
   margin-left: 10px;
   border: 1px solid #cdbda7;
   border-radius: 3px;
@@ -415,11 +419,6 @@ main,
 @media (max-width: 680px) {
   .map-toggle {
     top: 156px;
-  }
-  .book-interact {
-    bottom: 150px;
-    max-width: 70vw;
-    width: 190px;
   }
   .guide {
     max-width: calc(100vw - 24px);
@@ -510,11 +509,7 @@ main,
   .guide {
     bottom: calc(228px + env(safe-area-inset-bottom, 0px));
   }
-  .book-interact {
-    left: max(16px, env(safe-area-inset-left, 0px));
-    right: auto;
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-    transform: none;
+  .gallery-interact {
     width: 150px;
     max-width: calc(100vw - 180px);
   }
@@ -564,7 +559,8 @@ main,
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 4px;
   }
-  .bottom-left button {
+  .bottom-left > button,
+  .guide-anchor > button {
     font-size: 10px;
     padding: 7px 8px;
   }
@@ -587,11 +583,7 @@ main,
   .guide span {
     font-size: 9px;
   }
-  .book-interact {
-    left: max(12px, env(safe-area-inset-left, 0px));
-    right: auto;
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-    transform: none;
+  .gallery-interact {
     width: 148px;
     padding: 10px 12px;
   }
@@ -1096,10 +1088,6 @@ main,
   }
   .mobile-controls {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-  }
-  .book-interact {
-    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    margin: 0;
   }
 }
 

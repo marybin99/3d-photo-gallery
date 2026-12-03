@@ -201,8 +201,8 @@ export default function ArtworkDashboard({
           youtube_url: mediaType === 'youtube' ? draft.youtube_url : '',
         },
         editing,
-        image,
-        { emptyFrame: savesEmptyFrame },
+        image?.detail ?? null,
+        { emptyFrame: savesEmptyFrame, preview: image?.preview },
       );
       if (!mounted.current) return;
       const next = [

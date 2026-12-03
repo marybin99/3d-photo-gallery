@@ -28,6 +28,7 @@ Supabase **SQL Editor → New query**에서 다음 파일 내용을 각각 붙�
 10. [`supabase/gallery-colors.sql`](../supabase/gallery-colors.sql)로 전시실 입구·간판 글자·작품 액자 색상을 저장할 수 있게 합니다.
 11. [`supabase/gallery-music.sql`](../supabase/gallery-music.sql)로 배경음악 재생 목록과 공개 재생용 음원 저장소를 만듭니다. 배경음악을 이미 설정한 프로젝트에서는 이 파일을 다시 실행하면 기존 음원이 재생 목록에 보존됩니다.
 12. [`supabase/artwork-frame-fit.sql`](../supabase/artwork-frame-fit.sql)로 사진 비율에 맞춘 액자, 빈 액자 색상, 제목 없는 작품을 저장할 수 있게 합니다. 기존 프로젝트에는 이 파일만 추가 실행하면 됩니다.
+13. [`supabase/artwork-previews.sql`](../supabase/artwork-previews.sql)로 액자용 미리보기를 설정합니다. 새로 등록하거나 교체하는 사진에는 작은 미리보기가 함께 생성되며, 기존 작품은 미리보기 파일이 연결되기 전까지 전체 사진을 사용합니다.
 
 이미 작품 관리 설정을 끝낸 프로젝트는 **3·4·5·6번 파일을 순서대로 추가 실행**하면 됩니다. 기존 작품과 사진은 변경되지 않습니다.
 

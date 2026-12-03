@@ -8,10 +8,19 @@ type CatalogState = { items: Artwork[]; loading: boolean; error: string };
 const NO_ARTWORKS: Artwork[] = [];
 
 export function useArtworkCatalog(slots: Artwork[]) {
-  const load = useMemo(
-    () => supabase ? createPublishedArtworkCatalog(createArtworkRepository(supabase)) : null,
-    [],
-  );
+  const repository = useMemo(() => supabase ? createArtworkRepository(supabase) : null, []);
+  const load = useMemo(() => repository ? createPublishedArtworkCatalog(repository) : null, [repository]);
+  const pendingDetails = useMemo(() => new Map<string, Promise<string>>(), []);
+  const loadDetailImage = useCallback((path: string) => {
+    if (!repository) return Promise.resolve('');
+    const pending = pendingDetails.get(path);
+    if (pending) return pending;
+    const request = repository.imageUrls([{ image_path: path }], { reusePublished: true })
+      .then((urls) => urls.get(path) ?? '')
+      .finally(() => pendingDetails.delete(path));
+    pendingDetails.set(path, request);
+    return request;
+  }, [pendingDetails, repository]);
   const key = slots.map((slot) => slot.id).join(',');
   const [catalogs, setCatalogs] = useState<Record<string, CatalogState>>({});
   const request = useRef(0);
@@ -68,6 +77,7 @@ export function useArtworkCatalog(slots: Artwork[]) {
   return {
     items: current?.items ?? NO_ARTWORKS,
     visitedItems,
+    loadDetailImage,
     loading: current?.loading ?? Boolean(load && key),
     error: current?.error ?? '',
     reload: () => read(true),

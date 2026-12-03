@@ -12,6 +12,7 @@ import GalleryCamera, {
 import type { PhotoPose } from '../features/gallery/photoPoses';
 import { encoreSeat, encoreStandZ, isNearEncoreSofa } from '../features/gallery/encoreLayout';
 import { artworkSlots } from '../features/artworks/artworkSlots';
+import ArtworkDetailImage from '../features/artworks/components/ArtworkDetailImage';
 import type { Artwork } from '../features/artworks/types';
 import {
   areaAt,
@@ -467,7 +468,7 @@ export default function GalleryPage() {
                   positions={videoPositions}
                 />
               ) : (
-                <img src={selected.image} crossOrigin="anonymous" alt={selected.title || '제목 없는 작품'} />
+                <ArtworkDetailImage key={selected.image} artwork={selected} loadImage={catalog.loadDetailImage} />
               )}
               <span className="eyebrow">
                 ARTWORK {selected.id} / {roomName(selected.zone, rooms.names)}

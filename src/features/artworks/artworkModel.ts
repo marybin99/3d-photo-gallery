@@ -10,6 +10,7 @@ export const ARTWORK_BUCKET = 'gallery-artworks';
 export const LEGACY_ARTWORK_COLUMNS =
   'id,slot_id,title,description,image_path,youtube_url,frame_color,is_published,created_at,updated_at';
 export const ARTWORK_COLUMNS = `${LEGACY_ARTWORK_COLUMNS},fit_frame_to_image`;
+export const PREVIEW_ARTWORK_COLUMNS = `${ARTWORK_COLUMNS},preview_path`;
 export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 export const MAX_IMAGE_EDGE = 1920;
 export const SIGNED_URL_SECONDS = 3600;
@@ -55,10 +56,10 @@ export function validateDraft(draft: ArtworkDraft, availableSlots = slots) {
     description: draft.description.trim(),
   };
 }
-export function imageSize(width: number, height: number) {
+export function imageSize(width: number, height: number, maxEdge = MAX_IMAGE_EDGE) {
   if (width <= 0 || height <= 0 || !Number.isFinite(width + height))
     throw new Error('이미지 크기를 확인할 수 없습니다.');
-  const ratio = Math.min(1, MAX_IMAGE_EDGE / Math.max(width, height));
+  const ratio = Math.min(1, maxEdge / Math.max(width, height));
   return {
     width: Math.max(1, Math.round(width * ratio)),
     height: Math.max(1, Math.round(height * ratio)),

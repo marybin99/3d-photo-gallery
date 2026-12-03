@@ -256,6 +256,40 @@ test('new upload followed by a failed DB insert cleans up only the new image', a
   assert.notEqual(removed[0], oldPath);
 });
 
+test('visited rooms sign previews while the full image is fetched separately on demand', async () => {
+  const previewPath = `${oldPath}.preview.webp`;
+  const { api, calls } = repository((request) => {
+    if (request.url.pathname.includes('/object/sign/')) {
+      const paths: string[] = JSON.parse(request.body).paths;
+      return json(paths.map((path) => ({
+        path,
+        signedURL: `/object/sign/gallery-artworks/${path}?token=test`,
+      })));
+    }
+    return json([{ ...existing, preview_path: previewPath }]);
+  });
+  const [item] = await createPublishedArtworkCatalog(api)(artworks.filter(({ zone }) => zone === 'A'));
+  assert.ok(item.image.includes(previewPath));
+  assert.equal(item.detailImagePath, oldPath);
+  assert.deepEqual(JSON.parse(calls[1].body).paths, [previewPath]);
+  const urls = await api.imageUrls([{ image_path: item.detailImagePath! }], { reusePublished: true });
+  assert.ok(urls.get(oldPath)?.includes(oldPath));
+  assert.deepEqual(JSON.parse(calls[2].body).paths, [oldPath]);
+});
+
+test('failed artwork save cleans up both newly uploaded versions', async () => {
+  const { api, calls } = repository((request) => {
+    if (request.url.pathname.startsWith('/rest/')) return json({ code: '23505', message: 'duplicate slot' }, 409);
+    return json(request.method === 'DELETE' ? [] : { Key: 'new-file' });
+  });
+  const detail = new Blob(['photo'], { type: 'image/webp' });
+  const preview = new Blob(['tiny'], { type: 'image/webp' });
+  await assert.rejects(() => api.save(user, draft, null, detail, { preview }), /이미 이 위치/);
+  const payload = JSON.parse(calls[2].body);
+  assert.equal(payload.preview_path, `${payload.image_path}.preview.webp`);
+  assert.deepEqual(JSON.parse(calls[3].body).prefixes, [payload.image_path, payload.preview_path]);
+});
+
 test('replacement updates DB before removing the old image and uses a concurrency guard', async () => {
   let savedPath = '';
   const { api, calls } = repository((request) => {

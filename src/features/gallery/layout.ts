@@ -30,6 +30,7 @@ export const walls: Barrier[] = [
 ]
 export const desk = { x: BOOK.x, z: BOOK.z, width: 1.8, depth: 1.22, height: 1.18 } satisfies Barrier
 export const lobbyTree: Barrier = { x: 3.75, z: -4, width: 2.5, depth: 2.5, height: 4.15 }
+export const lobbyStoneStack = { x: 5.12, z: -2.55, width: .66, depth: .53, height: .70 } satisfies Barrier
 export const doorways = [
   { x: -8, z: 1, rotation: Math.PI/2, label: 'A · GALLERY', zone: 'A' },
   { x: 0, z: -6, rotation: 0, label: 'B · GALLERY', zone: 'B' },
@@ -44,7 +45,7 @@ function doorwayPosts(doors: Doorway[]): Barrier[] {
     height: 4,
   })))
 }
-const lobbyFurniture = [desk, lobbyTree, encoreSofa, encoreMediaStandBarrier]
+const lobbyFurniture = [desk, lobbyTree, lobbyStoneStack, encoreSofa, encoreMediaStandBarrier]
 export const obstacles: Barrier[] = [...walls, ...doorwayPosts(doorways), ...lobbyFurniture]
 // Pack rooms along a central corridor. Stable room/slot IDs survive deletion and repacking.
 export function additionalRoomAreas(ids: string[]): Area[] {

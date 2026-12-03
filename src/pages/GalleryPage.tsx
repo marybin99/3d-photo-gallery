@@ -10,12 +10,14 @@ import GalleryCamera, {
   type CapturePhoto,
 } from '../features/gallery/components/GalleryCamera';
 import type { PhotoPose } from '../features/gallery/photoPoses';
+import { encoreSeat, encoreStandZ, isNearEncoreSofa } from '../features/gallery/encoreLayout';
 import { artworkSlots } from '../features/artworks/artworkSlots';
 import type { Artwork } from '../features/artworks/types';
 import {
   areaAt,
   BOOK,
   createGalleryLayout,
+  lobbyStoneStack,
   reconcileGalleryPose,
   SPAWN,
 } from '../features/gallery/layout';
@@ -24,6 +26,7 @@ import { supabase } from '../shared/lib/supabase';
 import Guestbook from '../features/guestbook/components/Guestbook';
 import MobileControls from '../features/gallery/components/MobileControls';
 import ControlsGuide from '../features/gallery/components/ControlsGuide';
+import WishDialog from '../features/gallery/components/WishDialog';
 import { useArtworkCatalog } from '../features/artworks/useArtworkCatalog';
 import { useRoomNames } from '../features/rooms/useRoomNames';
 import { roomName } from '../features/rooms/roomModel';
@@ -67,6 +70,12 @@ export default function GalleryPage() {
   );
   const [pose, setPose] = useState<Pose>({ ...SPAWN });
   const poseRef = useRef<Pose>({ ...SPAWN });
+  const [seated, setSeated] = useState(false);
+  const movePlayer = useCallback((next: Pose, sitting = false) => {
+    poseRef.current = next;
+    setPose({ ...next });
+    setSeated(sitting);
+  }, []);
   const currentArea = areaAt(pose.x, pose.z, layout);
   const currentOpenRoomId = rooms.openIds.includes(currentArea.id)
     ? currentArea.id
@@ -78,22 +87,20 @@ export default function GalleryPage() {
   const catalog = useArtworkCatalog(currentRoomSlots);
   const previousLayout = useRef(layout);
   useEffect(() => {
-    const next = reconcileGalleryPose(
-      poseRef.current,
-      previousLayout.current,
-      layout,
-    );
+    const previous = previousLayout.current;
     previousLayout.current = layout;
-    if (next !== poseRef.current) {
-      poseRef.current = next;
-      setPose({ ...next });
-    }
-  }, [layout]);
+    if (previous === layout || seated) return;
+    const next = reconcileGalleryPose(poseRef.current, previous, layout);
+    if (next !== poseRef.current) movePlayer(next);
+  }, [layout, movePlayer, seated]);
   const mobileInput = useRef({ forward: 0, right: 0 });
   const videoPositions = useRef(new Map<string, number>()).current;
   const musicTracks = useMusicTracks(avatar ? supabase : null);
   const [selected, setSelected] = useState<Artwork | null>(null);
   const [guestbook, setGuestbook] = useState(false);
+  const openGuestbook = useCallback(() => setGuestbook(true), []);
+  const [wishDialog, setWishDialog] = useState<{ entryId?: string } | null>(null);
+  const wishOpen = wishDialog !== null;
   const selectArtwork = useCallback(
     (art: Artwork) => {
       if (openKey.split(',').includes(art.zone)) setSelected(art);
@@ -106,11 +113,19 @@ export default function GalleryPage() {
     );
   }, [openSlots]);
   const [showControls, setShowControls] = useState(false);
+  const openWish = useCallback((entryId?: string) => {
+    setShowControls(false);
+    setWishDialog({ entryId });
+  }, []);
   const [photoPose, setPhotoPose] = useState<PhotoPose | null>(null);
   const [photoZoomPercent, setPhotoZoomPercent] = useState(100);
   const cameraOpen = photoPose !== null;
   const capturePhoto = useRef<CapturePhoto | null>(null);
   const galleryView = useRef<HTMLDivElement>(null);
+  const closeWish = () => {
+    setWishDialog(null);
+    galleryView.current?.focus({ preventScroll: true });
+  };
   const closeGuide = () => {
     setShowControls(false);
     galleryView.current?.focus({ preventScroll: true });
@@ -145,13 +160,28 @@ export default function GalleryPage() {
     }
   };
   const snowToggleLabel = snowEnabled ? '눈 효과 끄기' : '눈 효과 켜기';
-  const paused = choosingAvatar || selected !== null || guestbook || cameraOpen;
+  const paused = choosingAvatar || selected !== null || guestbook || wishOpen || cameraOpen;
   const nearBook = Math.hypot(pose.x - BOOK.x, pose.z - BOOK.z) < 3.2;
+  const nearSofa = isNearEncoreSofa(pose.x, pose.z);
+  const nearStone = Math.hypot(pose.x - lobbyStoneStack.x, pose.z - lobbyStoneStack.z) <= 1.6;
+  const standUp = useCallback(() => {
+    movePlayer({ x: encoreSeat.x, z: encoreStandZ, yaw: encoreSeat.yaw });
+  }, [movePlayer]);
+  const toggleSeat = useCallback(() => {
+    if (seated) {
+      standUp();
+    } else if (isNearEncoreSofa(poseRef.current.x, poseRef.current.z)) {
+      const { x, z, yaw } = encoreSeat;
+      movePlayer({ x, z, yaw }, true);
+    }
+    galleryView.current?.focus({ preventScroll: true });
+  }, [movePlayer, seated, standUp]);
+  const interaction = seated || nearSofa ? toggleSeat : nearStone ? openWish : nearBook ? openGuestbook : null;
   useEffect(() => {
     const interact = (event: KeyboardEvent) => {
       if (
         paused ||
-        !nearBook ||
+        !interaction ||
         event.repeat ||
         event.ctrlKey ||
         event.metaKey ||
@@ -167,16 +197,16 @@ export default function GalleryPage() {
         return;
       if (event.key.toLowerCase() === 'e') {
         event.preventDefault();
-        setGuestbook(true);
+        interaction();
       }
     };
     window.addEventListener('keydown', interact);
     return () => window.removeEventListener('keydown', interact);
-  }, [paused, nearBook]);
+  }, [paused, interaction]);
   useEffect(() => {
     mobileInput.current = { forward: 0, right: 0 };
     const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !choosingAvatar && !cameraOpen) {
+      if (event.key === 'Escape' && !choosingAvatar && !cameraOpen && !wishOpen) {
         setSelected(null);
         setGuestbook(false);
         setShowControls(false);
@@ -185,11 +215,7 @@ export default function GalleryPage() {
     };
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
-  }, [choosingAvatar, paused, cameraOpen]);
-  const reset = () => {
-    poseRef.current = { ...SPAWN };
-    setPose({ ...SPAWN });
-  };
+  }, [choosingAvatar, paused, cameraOpen, wishOpen]);
   if (!avatar) {
     return (
       <main>
@@ -226,11 +252,14 @@ export default function GalleryPage() {
               slots={slots}
               layout={layout}
               onSelect={selectArtwork}
-              onGuestbook={() => setGuestbook(true)}
+              onGuestbook={openGuestbook}
+              onWish={openWish}
+              showWishBubble={currentArea.id === 'LOBBY' && !showControls}
               pose={poseRef}
               onPose={setPose}
               mobileInput={mobileInput}
               paused={paused}
+              seated={seated}
               photoPose={photoPose}
               photoZoom={photoZoomPercent / 100}
               videoRoomId={paused ? null : currentOpenRoomId}
@@ -279,6 +308,7 @@ export default function GalleryPage() {
             aria-haspopup="dialog"
             disabled={paused}
             onClick={() => {
+              if (seated) standUp();
               setShowControls(false);
               setPhotoZoomPercent(100);
               setPhotoPose('fist-front');
@@ -367,9 +397,7 @@ export default function GalleryPage() {
                 if (!rooms.openIds.includes(id)) return;
                 const area = layout.areas.find((area) => area.id === id);
                 if (area) {
-                  const next = { x: area.x, z: area.z + 3, yaw: 0 };
-                  poseRef.current = next;
-                  setPose({ ...next });
+                  movePlayer({ x: area.x, z: area.z + 3, yaw: 0 });
                 }
               }}
             >
@@ -393,14 +421,22 @@ export default function GalleryPage() {
               ))}
             </select>
           </label>
-          <button onClick={reset}>⌂ 로비로 이동</button>
+          <button onClick={() => movePlayer({ ...SPAWN })}>⌂ 로비로 이동</button>
+          {!paused && !showControls && interaction && (
+            <div className="gallery-interactions">
+              <button
+                type="button"
+                className="gallery-interact"
+                aria-haspopup={interaction === toggleSeat ? undefined : 'dialog'}
+                onClick={() => interaction()}
+              >
+                <span>{interaction === toggleSeat ? '소파' : nearStone ? '돌탑' : '펼쳐진 방명록'}</span>
+                {interaction === toggleSeat ? (seated ? '일어나기' : '앉기') : nearStone ? '소원 적기' : '책 열기'} <kbd>E</kbd>
+              </button>
+            </div>
+          )}
         </div>
-        <MobileControls input={mobileInput} disabled={paused} />
-        {nearBook && !paused && !showControls && (
-          <button className="book-interact" onClick={() => setGuestbook(true)}>
-            <span>펼쳐진 방명록</span>책 열기 <kbd>E</kbd>
-          </button>
-        )}
+        <MobileControls input={mobileInput} disabled={paused || seated} />
         {selected && (
           <div className="overlay" onMouseDown={() => setSelected(null)}>
             <section
@@ -436,6 +472,7 @@ export default function GalleryPage() {
           </div>
         )}
         {guestbook && <Guestbook onClose={() => setGuestbook(false)} />}
+        {wishDialog && <WishDialog entryId={wishDialog.entryId} onClose={closeWish} />}
         {photoPose && (
           <GalleryCamera
             pose={photoPose}

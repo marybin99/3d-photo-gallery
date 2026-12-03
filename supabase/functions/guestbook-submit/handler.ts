@@ -2,11 +2,13 @@ import {
   validateGuestbookRequest,
   type GuestbookEntry,
 } from '../_shared/guestbook.ts';
+import { validateWishText } from '../_shared/wish.ts';
 
 export type GuestbookServerConfig = {
   origins: string[];
   rateSecret: string;
   turnstileSecret?: string;
+  submission?: 'wish';
 };
 export type GuestbookWriter = (input: {
   nickname: string;
@@ -75,6 +77,8 @@ export function createGuestbookHandler(
   write: GuestbookWriter,
   fetcher: typeof fetch = fetch,
 ) {
+  const wish = config.submission === 'wish';
+  const subject = wish ? '소원' : '방명록';
   const origins = [...new Set(config.origins.flatMap(value => {
     try {
       const url = new URL(value.trim().replace(/^["']|["']$/g, ''));
@@ -107,7 +111,7 @@ export function createGuestbookHandler(
       });
     if (!allowed)
       return respond(403, {
-        error: '이 주소에서는 방명록을 등록할 수 없습니다.',
+        error: `이 주소에서는 ${subject}을 등록할 수 없습니다.`,
       });
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers });
@@ -119,11 +123,11 @@ export function createGuestbookHandler(
       );
     if (!config.rateSecret)
       return respond(503, {
-        error: '현재 방명록을 등록할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+        error: `현재 ${subject}을 등록할 수 없습니다. 잠시 후 다시 시도해 주세요.`,
       });
     let input: ReturnType<typeof validateGuestbookRequest>;
     try {
-      input = validateGuestbookRequest(await readJson(request));
+      input = validateGuestbookRequest(await readJson(request), wish ? validateWishText : undefined);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : '';
       return respond(message === 'BODY_TOO_LARGE' ? 413 : 400, {
@@ -181,7 +185,9 @@ export function createGuestbookHandler(
       });
       if (!entry)
         return respond(409, {
-          error: '이미 처리된 글입니다. 방명록을 새로 열어 확인해 주세요.',
+          error: wish
+            ? '이미 처리된 소원입니다. 창을 새로 열어 확인해 주세요.'
+            : '이미 처리된 글입니다. 방명록을 새로 열어 확인해 주세요.',
         });
       return respond(201, { entry });
     } catch (reason) {
@@ -202,12 +208,12 @@ export function createGuestbookHandler(
         return respond(
           429,
           {
-            error: '지금은 방명록 이용이 많습니다. 잠시 후 다시 시도해 주세요.',
+            error: `지금은 ${subject} 이용이 많습니다. 잠시 후 다시 시도해 주세요.`,
           },
           { 'Retry-After': '3600' },
         );
       return respond(500, {
-        error: '방명록을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        error: `${subject}을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.`,
       });
     }
   };

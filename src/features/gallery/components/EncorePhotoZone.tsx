@@ -1,6 +1,10 @@
 import { useTexture } from '@react-three/drei';
 import { memo, useEffect, useMemo } from 'react';
-import { CylinderGeometry, DoubleSide, PlaneGeometry, SRGBColorSpace, type Texture } from 'three';
+import {
+  BufferGeometry, Color, CylinderGeometry, DataTexture, DoubleSide, Float32BufferAttribute,
+  LinearFilter, PlaneGeometry, QuadraticBezierCurve3, SRGBColorSpace, SphereGeometry,
+  Vector3, type Texture,
+} from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import crt from '../assets/encore/crt.webp';
 import letter from '../assets/encore/letter.webp';
@@ -31,6 +35,129 @@ const pictures = [
   { url: orchid, x: -0.55, y: 2.09, width: 0.58, height: 0.61, mat: 0.051, tilt: 0.013 },
 ];
 const photoUrls = [crt, ...pictures.map(picture => picture.url)];
+
+const lightCord = new QuadraticBezierCurve3(
+  new Vector3(-2.02, 4.04, .115),
+  new Vector3(-.32, 3.49, .115),
+  new Vector3(1.38, 4.00, .115),
+);
+const cherryBulb = new SphereGeometry(.045, 12, 10);
+const cherrySocket = new CylinderGeometry(.019, .017, .047, 10);
+const cherryLights = Array.from({ length: 11 }, (_, index) =>
+  lightCord.getPoint((index + 1) / 12),
+);
+const haloSize = 32;
+const haloPixels = new Uint8Array(haloSize * haloSize * 4).fill(255);
+for (let y = 0; y < haloSize; y++) {
+  for (let x = 0; x < haloSize; x++) {
+    const radius = Math.hypot(x + .5 - haloSize / 2, y + .5 - haloSize / 2) / (haloSize / 2);
+    haloPixels[(y * haloSize + x) * 4 + 3] = Math.round(255 * Math.max(0, 1 - radius ** 2) ** 3);
+  }
+}
+const cherryHalo = new DataTexture(haloPixels, haloSize, haloSize);
+cherryHalo.magFilter = LinearFilter;
+cherryHalo.minFilter = LinearFilter;
+cherryHalo.needsUpdate = true;
+
+function SofaStringLights() {
+  return (
+    <group name="encore-sofa-string-lights">
+      <mesh>
+        <tubeGeometry args={[lightCord, 36, .009, 6, false]} />
+        <meshStandardMaterial color="#58483a" roughness={.88} />
+      </mesh>
+      {cherryLights.map(({ x, y, z }, index) => (
+        <group key={x}>
+          <mesh position={[x, y - .087, .023]}>
+            <planeGeometry args={[.38, .35]} />
+            <meshBasicMaterial color="#ffc878" map={cherryHalo} transparent opacity={.40} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh position={[x, y - .021, z]} geometry={cherrySocket}>
+            <meshStandardMaterial color="#55453a" roughness={.83} />
+          </mesh>
+          <mesh name="encore-cherry-bulb" position={[x, y - .079, z]} geometry={cherryBulb}>
+            <meshBasicMaterial color={index % 3 === 1 ? '#fff0c6' : '#ffdc99'} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+const evergreenStem = new CylinderGeometry(.004, .008, .34, 7);
+const berryGeometry = new SphereGeometry(.026, 12, 9);
+const evergreenNeedles = (() => {
+  const vertices: number[] = [];
+  const colors: number[] = [];
+  const greens = ['#203f2e', '#2e5139', '#3b6246', '#496b4a'].map(color => new Color(color));
+  for (let row = 0; row < 15; row++) {
+    const t = row / 15;
+    const x = .018 + t * .30;
+    const spread = .105 * (1 - .70 * t);
+    for (let needle = 0; needle < 7; needle++) {
+      const angle = needle * Math.PI * 2 / 7 + row * .85;
+      const length = spread * (.78 + .075 * ((row + needle) % 4));
+      const y = Math.cos(angle);
+      const z = Math.sin(angle);
+      const color = greens[(row + needle * 3) % greens.length];
+      vertices.push(
+        x - .007, -.004 * z, .004 * y,
+        x + .007, .004 * z, -.004 * y,
+        x + length * .53, y * length, z * length,
+      );
+      for (let corner = 0; corner < 3; corner++) colors.push(color.r, color.g, color.b);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+})();
+
+function EvergreenBough({ position, rotation, scale = 1 }: {
+  position: Vec3; rotation: Vec3; scale?: number;
+}) {
+  return (
+    <group position={position} rotation={rotation} scale={scale}>
+      <mesh geometry={evergreenStem} position={[.16, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <meshStandardMaterial color="#53503a" roughness={.92} />
+      </mesh>
+      <mesh geometry={evergreenNeedles}>
+        <meshStandardMaterial vertexColors side={DoubleSide} roughness={.92} />
+      </mesh>
+    </group>
+  );
+}
+
+const televisionBoughs: { position: Vec3; angle: number; scale: number }[] = [
+  { position: [-.035, .025, -.015], angle: -.31, scale: 1.09 },
+  { position: [.055, .018, .038], angle: 2.91, scale: 1.08 },
+  { position: [0, .038, .005], angle: .41, scale: .91 },
+  { position: [-.014, .046, -.008], angle: 3.66, scale: .94 },
+  { position: [-.10, .018, -.029], angle: 2.43, scale: .72 },
+];
+const berryClusters: Vec3[] = [[-.21, .09, .049], [.015, .104, -.046], [.195, .078, .066]];
+const berryOffsets: Vec3[] = [[-.025, 0, .009], [.025, .004, -.003], [.001, .027, .027]];
+
+function TelevisionGreenery() {
+  return (
+    <group name="encore-television-greenery" position={[0, 1.18, .01]} rotation={[0, -.07, 0]}>
+      {televisionBoughs.map(({ position, angle, scale }) => (
+        <EvergreenBough key={angle} position={position} rotation={[.31, angle, .035]} scale={scale} />
+      ))}
+      {berryClusters.map(([x, y, z]) => (
+        <group key={x} position={[x, y, z]}>
+          {berryOffsets.map((offset, index) => (
+            <mesh key={index} name="encore-red-berry" geometry={berryGeometry} position={offset} scale={index === 1 ? .91 : 1}>
+              <meshStandardMaterial color={index === 1 ? '#a22833' : '#b73a43'} roughness={.38} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
 
 function setPhotoColorSpace(textures: Texture[]) {
   textures.forEach(texture => {
@@ -255,6 +382,7 @@ function Television({ screen, grille }: { screen: Texture; grille: Texture }) {
   return (
     <group name="encore-crt-television" position={[x, 0, z]} rotation={[0, encoreTVRotation, 0]}>
       <Block at={[0, 0.43, 0]} size={[width, 0.085, depth]} color={walnutEdge} radius={0.031} />
+      <TelevisionGreenery />
       <Block at={[0, 0.235, 0]} size={[width - 0.085, 0.33, depth - 0.10]} color={walnut} radius={0.038} />
       <Block at={[0, 0.24, depth / 2 - 0.038]} size={[width - 0.16, 0.22, 0.022]} color="#392823" radius={0.01} />
       <Block at={[0, 0.24, depth / 2 - 0.02]} size={[0.133, 0.019, 0.022]} color={brass} />
@@ -313,6 +441,7 @@ export default memo(function EncorePhotoZone() {
         <WallFinish width={mainWidth} wallpaper={textures.main} wood={textures.wood} />
         <Curtain />
         {pictures.map((picture, index) => <Frame key={picture.url} {...picture} map={art[index]} />)}
+        <SofaStringLights />
         <Sconce />
       </group>
       <group position={[encoreWall.left, 0, (encoreWall.z + encoreWall.end) / 2]} rotation={[0, Math.PI / 2, 0]}>

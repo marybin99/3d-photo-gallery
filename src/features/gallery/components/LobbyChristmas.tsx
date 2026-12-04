@@ -4,6 +4,7 @@ import {
   type InstancedMesh,
 } from 'three';
 import { lobbyTree } from '../layout';
+import ChristmasGift from './ChristmasGift';
 import FishPastryOrnament from './FishPastryOrnament';
 import StoneStack from './StoneStack';
 import TreeKoala from './TreeKoala';
@@ -126,26 +127,6 @@ function OrnamentBatch({ items, glow = false, elongation = 1 }: {
   );
 }
 
-function Gift({ position, size, color, ribbon }: {
-  position: Position; size: Position; color: string; ribbon: string;
-}) {
-  const [width, height, depth] = size;
-  return (
-    <group position={position} rotation={[0, 0.15, 0]}>
-      <mesh>
-        <boxGeometry args={size} />
-        <meshStandardMaterial color={color} roughness={0.75} />
-      </mesh>
-      {([[width + 0.006, height + 0.008, 0.065], [0.065, height + 0.007, depth + 0.006]] as Position[]).map((dimensions, index) => (
-        <mesh key={index}>
-          <boxGeometry args={dimensions} />
-          <meshStandardMaterial color={ribbon} roughness={0.55} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 export default memo(function LobbyChristmas({ onWish }: { onWish?: () => void }) {
   return (
     <group name="lobby-christmas">
@@ -183,9 +164,9 @@ export default memo(function LobbyChristmas({ onWish }: { onWish?: () => void })
         <OrnamentBatch items={treeBulbs} glow />
         <TreeKoala />
         <FishPastryOrnament />
-        <Gift position={[-0.6, 0.16, 0.72]} size={[0.52, 0.32, 0.45]} color="#b03b43" ribbon="#eec981" />
-        <Gift position={[0.08, 0.125, 0.92]} size={[0.41, 0.25, 0.37]} color="#d3ae62" ribbon="#8c2933" />
-        <Gift position={[0.61, 0.18, 0.57]} size={[0.46, 0.36, 0.51]} color="#efe3ca" ribbon="#2c6047" />
+        <ChristmasGift position={[-0.6, 0.16, 0.72]} size={[0.52, 0.32, 0.45]} color="#b03b43" ribbon="#eec981" />
+        <ChristmasGift position={[0.08, 0.125, 0.92]} size={[0.41, 0.25, 0.37]} color="#d3ae62" ribbon="#8c2933" />
+        <ChristmasGift position={[0.61, 0.18, 0.57]} size={[0.46, 0.36, 0.51]} color="#efe3ca" ribbon="#2c6047" />
       </group>
       <StoneStack onOpen={onWish} />
     </group>
